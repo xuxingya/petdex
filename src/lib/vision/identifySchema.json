@@ -1,0 +1,42 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["isPet", "rejectReason", "candidatePetId", "confidence", "matchReasons", "hasConflict", "generatedCard"],
+  "properties": {
+    "isPet": { "type": "boolean" },
+    "rejectReason": { "type": ["string", "null"] },
+    "candidatePetId": { "type": ["string", "null"] },
+    "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+    "matchReasons": { "type": "array", "maxItems": 3, "items": { "type": "string" } },
+    "hasConflict": { "type": "boolean" },
+    "generatedCard": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "species", "breed", "coatFeatures", "rarity", "rarityTitle", "personalityTags", "skills", "voiceLine"],
+      "properties": {
+        "name": { "type": "string" },
+        "species": { "type": "string", "enum": ["cat", "dog", "other"] },
+        "breed": { "type": "string" },
+        "coatFeatures": { "type": "string" },
+        "rarity": { "type": "string", "enum": ["R", "SR", "SSR"] },
+        "rarityTitle": { "type": "string" },
+        "personalityTags": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "type": "string" } },
+        "skills": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "power"],
+            "properties": {
+              "name": { "type": "string" },
+              "power": { "type": "number", "minimum": 0, "maximum": 100 }
+            }
+          }
+        },
+        "voiceLine": { "type": "string", "pattern": "^[^\\r\\n]{1,20}$" }
+      }
+    }
+  }
+}
