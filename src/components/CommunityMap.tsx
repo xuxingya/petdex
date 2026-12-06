@@ -4,7 +4,7 @@ import { ArrowUpRight, ChevronRight, Droplets, Footprints, HeartHandshake, House
 import { useEffect, useState } from 'react';
 import { COMMUNITY_PLACES, getPlace, getPublicPlace, MAP_SIZE } from '@/data/places';
 import { clueFor, foodLabels, lostProfileFor, mapLocationLabels, neighborConnection, petMapPlace, relativeTime, withinTwoHours } from '@/lib/pets';
-import type { CommunityPlace, EncounterLog, PetCard, PlaceId } from '@/types/pet';
+import type { CommunityPlace, EncounterLog, PetCard } from '@/types/pet';
 import type { Sheet } from './ActionSheet';
 import { PetSilhouette, Photo, SpeciesTag } from './PetVisuals';
 
@@ -205,14 +205,26 @@ function SelectedZone({ pet, place, sightings }: {
     <circle cx={x} cy={y} r={radius} className="map-area clue-area" />
     <ZoneLabel x={x} y={y - 38} width={86} text="待相遇线索" tone="gold" />
   </g>;
-  if (pet.category === 'lost') return <g>
-    <circle cx={x} cy={y} r={radius} className="map-area radar-area" />
-    <circle cx={x} cy={y} r={radius - 10} className="map-area radar-inner" />
-    {sightings.length > 1 && <polyline className="sighting-line"
-      points={[...sightings].reverse().map(({ place }) => `${place.x},${place.y}`).join(' ')} />}
-    {sightings.map(({ id, place: spot }) => <circle key={id} cx={spot.x} cy={spot.y} r="23" className="sighting-point" />)}
-    <ZoneLabel x={x} y={y - 40} width={94} text="失散重逢雷达" tone="red" />
-  </g>;
+  if (pet.category === 'lost') {
+    const ordered = [...sightings].reverse();
+    return <g>
+      <circle cx={x} cy={y} r={radius} className="map-area radar-area" />
+      <circle cx={x} cy={y} r={radius - 10} className="map-area radar-inner" />
+      {ordered.length > 1 && <polyline className="sighting-line"
+        points={ordered.map(({ place: spot }) => `${spot.x},${spot.y}`).join(' ')} />}
+      {ordered.map(({ id, place: spot }, index) => {
+        const latest = index === ordered.length - 1;
+        return <g key={id} className={`sighting-dot${latest ? ' sighting-dot-latest' : ''}`}>
+          <circle cx={spot.x} cy={spot.y} r="20" className="sighting-point" />
+          <circle cx={spot.x + 13} cy={spot.y - 13} r="8.5" className="sighting-order-bg" />
+          <text x={spot.x + 13} y={spot.y - 13} textAnchor="middle" dominantBaseline="central" className="sighting-order-text">
+            {index + 1}
+          </text>
+        </g>;
+      })}
+      <ZoneLabel x={x} y={y - 40} width={94} text="失散重逢雷达" tone="red" />
+    </g>;
+  }
 
   if (pet.mapLocation?.meaning === 'home-area') {
     const stops = pet.walkPlaceIds?.map(getPublicPlace);
@@ -271,10 +283,23 @@ function MapPreview({ pet, place, group, sightings, onSelect, onClear, onDetail,
       <button className="icon-button preview-close" aria-label="关闭地图预览" onClick={onClear}><X size={17} /></button>
     </div>
     {connection && <p className="neighbor-connection"><HeartHandshake size={14} />{connection}</p>}
-    {sightings.length > 0 && <p className="map-sighting-note">
-      最新目击 · {sightings[0].place.name} · {mapTime.format(new Date(sightings[0].observedAt))}
-      {sightings.length > 1 && <span>按目击时间连接，待核实</span>}
-    </p>}
+    {sightings.length > 0 && <div className="map-sighting-timeline" aria-label="目击时间线">
+      <div className="map-sighting-note">
+        <strong>目击时间线（近 {sightings.length} 条）</strong>
+        <span>{sightings.length > 1 ? '按目击时间连接，待核实' : '最新目击，待核实'}</span>
+      </div>
+      <ol className="map-sighting-list">
+        {[...sightings].reverse().map((item, index, list) => {
+          const latest = index === list.length - 1;
+          return <li key={item.id} className={latest ? 'is-latest' : undefined}>
+            <span className="sighting-step">{index + 1}</span>
+            <span className="sighting-place">{item.place.name}</span>
+            <time dateTime={item.observedAt}>{mapTime.format(new Date(item.observedAt))}</time>
+            {latest && <em>最新</em>}
+          </li>;
+        })}
+      </ol>
+    </div>}
     {group.length > 1 && <div className="map-pet-switch" role="group" aria-label="切换同一地标的毛孩">
       {group.map((member) => <button key={member.id} className="chip" aria-pressed={member.id === pet.id}
         onClick={() => { if (member.id !== pet.id) onSelect(member); }}>{petLabel(member)}</button>)}
