@@ -89,8 +89,8 @@ interface BadgeDefinition {
 
 const badgeDefinitions: readonly BadgeDefinition[] = [
   {
-    id: 'first-five', title: '初遇碰爪', badgeLabel: '初遇碰爪 · 限定章',
-    goal: { count: 5, remaining: (count) => `再遇 ${count} 只点亮` },
+    id: 'first-five', title: '初遇碰爪', badgeLabel: '初遇碰爪 · 街区新手章',
+    goal: { count: 3, remaining: (count) => `再遇 ${count} 只点亮` },
   },
   {
     id: 'cat-dog-duo', title: '猫狗双全', badgeLabel: '猫狗双全 · 街区达人',

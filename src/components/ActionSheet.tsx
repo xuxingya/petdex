@@ -337,11 +337,11 @@ function Badges({ badges, equippedBadgeId, onToggleBadge }: {
       {badges.map((badge) => {
         const equipped = badge.id === equippedBadgeId;
         return <li key={badge.id} className={`badge-card${badge.earned ? ' badge-card-earned' : ''}`}>
-          <EnamelBadge id={badge.id} earned={badge.earned} />
+          <EnamelBadge id={badge.id} earned={badge.earned} progress={badge.progress / badge.target} />
           <div className="badge-card-details">
             <h3>{badge.badgeLabel}</h3>
             <p className="badge-goal">{badge.goalText}</p>
-            <progress className="badge-progress" value={badge.progress} max={badge.target}
+            <progress className="sr-only" value={badge.progress} max={badge.target}
               aria-label={badge.title} aria-valuetext={badge.progressText} />
             <p className="badge-progress-text">{badge.progressText}</p>
             {badge.earned && <button type="button" className="button badge-equip" aria-pressed={equipped}
@@ -353,10 +353,11 @@ function Badges({ badges, equippedBadgeId, onToggleBadge }: {
   </div>;
 }
 
-function ProfileEditor({ userName, avatarId, equippedBadge, onSave }: {
+function ProfileEditor({ userName, avatarId, equippedBadge, starterBadge, onSave }: {
   userName: string;
   avatarId: UserAvatarId;
   equippedBadge?: MilestoneBadge;
+  starterBadge: MilestoneBadge;
   onSave: (name: string, avatarId: UserAvatarId) => void;
 }) {
   const [selected, setSelected] = useState<UserAvatarId>(avatarId);
@@ -377,7 +378,8 @@ function ProfileEditor({ userName, avatarId, equippedBadge, onSave }: {
         <div className="profile-preview-copy">
           <strong>{name.trim() || '邻居昵称'}</strong>
           {equippedBadge ? <span className="badge-title-pill"><EnamelBadge id={equippedBadge.id} earned />{equippedBadge.title}</span>
-            : <p className="form-note">集齐 5 只即可点亮限定头衔</p>}
+            : <p className="form-note">{starterBadge.earned
+              ? '可在限量标签中佩戴已点亮的头衔' : `${starterBadge.goalText}即可点亮街区新手章`}</p>}
         </div>
       </div>
       <fieldset>
@@ -445,7 +447,7 @@ export function ActionSheet({ sheet, userName, avatarId = DEFAULT_AVATAR_ID, err
       case 'adoption_locked':
         content = <p className="notice warm-notice">再与{sheet.pet.name}相遇 {2 - sheet.pet.myEncounterCount} 次，即可查看救助人的领养卡。</p>; break;
       case 'rename':
-        content = <ProfileEditor userName={userName} avatarId={avatarId}
+        content = <ProfileEditor userName={userName} avatarId={avatarId} starterBadge={badges[0]}
           equippedBadge={badges.find((badge) => badge.id === equippedBadgeId)}
           onSave={(nextName, nextAvatar) => {
             if (onRename(nextName, nextAvatar)) onClose();

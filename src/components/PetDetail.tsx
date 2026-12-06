@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowLeft, Droplets, Footprints, Heart, HeartHandshake, MapPin, PawPrint, Soup, Stamp } from 'lucide-react';
+import { ArrowLeft, Camera, Droplets, Footprints, Heart, HeartHandshake, MapPin, PawPrint, Share2, Soup, Stamp } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { getPlace, getPublicPlace } from '@/data/places';
 import { bond, mapLocationLabels, neighborConnection, petMapPlace, relativeTime, withinTwoHours } from '@/lib/pets';
@@ -47,18 +47,24 @@ function Status({ pet, now }: { pet: PetCard; now: number }) {
   </div>;
 }
 
-export function PetDetail({ pet, error, voice, backLabel, onBack, onMap, onSheet, onComment }: {
-  pet: PetCard; error: string | null; voice: VoiceOptions; onBack: () => void;
-  backLabel: string; onMap: () => void;
+export function PetDetail({ pet, communityName, error, voice, backLabel, onBack, onMap, onResnap, onSheet, onComment }: {
+  pet: PetCard; communityName: string; error: string | null; voice: VoiceOptions; onBack: () => void;
+  backLabel: string; onMap: () => void; onResnap: () => void;
   onSheet: (sheet: Sheet) => void; onComment: (comment: string) => boolean;
 }) {
   const [showLine, setShowLine] = useState(false);
   const [comment, setComment] = useState('');
   const [now, setNow] = useState(Date.now);
+  const [shareFeedback, setShareFeedback] = useState<{ copied: boolean; text: string } | null>(null);
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 30_000);
     return () => window.clearInterval(timer);
   }, []);
+  useEffect(() => {
+    if (!shareFeedback?.copied) return;
+    const timer = window.setTimeout(() => setShareFeedback(null), 2000);
+    return () => window.clearTimeout(timer);
+  }, [shareFeedback]);
   const lost = pet.lostProfile;
   const foil = pet.rarity === 'SR' || pet.rarity === 'SSR';
   const logs = [...pet.logs].sort((first, second) =>
@@ -72,10 +78,34 @@ export function PetDetail({ pet, error, voice, backLabel, onBack, onMap, onSheet
     ? (pet.walkIntent || pet.sittingIntent ? '查看约遛 / 互助意向 ✓' : '约遛狗 / 互助代遛')
     : (pet.sittingIntent ? '查看 / 更新代喂意向' : '邻里互助代喂');
 
+  async function shareEncounter() {
+    if (!navigator.clipboard) {
+      setShareFeedback({ copied: false, text: '当前浏览器无法访问剪贴板。' });
+      return;
+    }
+    const [first, second] = pet.skills;
+    const skill = second.power > first.power ? second : first;
+    const message = lost
+      ? `我在「碰爪 · PetDex」看到了${communityName}的走失毛孩 ${pet.name}。附近的邻居帮忙留意一下`
+      : `我在${communityName}和 ${pet.rarity} ${pet.name} 碰爪啦！必杀技「${skill.name}」${skill.power} 分，快来「碰爪 · PetDex」街区地图找它`;
+    try {
+      await navigator.clipboard.writeText(`${message} → ${window.location.href}`);
+    } catch {
+      setShareFeedback({ copied: false, text: '复制失败，请检查浏览器的剪贴板权限。' });
+      return;
+    }
+    setShareFeedback({ copied: true, text: '已复制分享文案 ✓' });
+  }
+
   return (
     <main className="detail-page">
       <header className="back-bar"><button className="back-link" onClick={onBack}><ArrowLeft size={18} />{backLabel}</button>
-        <span>碰爪 · PetDex</span></header>
+        {pet.unlocked && <button type="button" className="detail-quick-button" onClick={shareEncounter}>
+          <Share2 size={15} />分享这次相遇
+        </button>}
+      </header>
+      {shareFeedback && <p className={shareFeedback.copied ? 'detail-share-success' : 'inline-error'}
+        role={shareFeedback.copied ? 'status' : 'alert'}>{shareFeedback.text}</p>}
       {error && <p className="inline-error" role="alert">{error}</p>}
       <article className={`deluxe paper${lost ? ' deluxe-lost' : ''}${foil ? ' foil-tilt' : ''}`}>
         <div className="deluxe-top">
@@ -89,12 +119,15 @@ export function PetDetail({ pet, error, voice, backLabel, onBack, onMap, onSheet
         </div>
         {showLine && <p className="detail-quote" role="status">「{pet.voiceLine}」</p>}
         <div className="deluxe-title"><h1>{pet.name}</h1><span>{pet.rarityTitle}</span></div>
-        {!lost && <div className="bond">
-          <div><strong>{bond(pet.myEncounterCount)}</strong><span>个人相遇 {pet.myEncounterCount} 次</span></div>
-          <div className="meter" role="progressbar" aria-label="相遇缘分" aria-valuemin={0} aria-valuemax={6}
-            aria-valuenow={Math.min(6, pet.myEncounterCount)}>
-            <span style={{ width: `${Math.min(6, pet.myEncounterCount) / 6 * 100}%` }} />
+        {pet.unlocked && !lost && <div className="bond">
+          <div className="bond-progress">
+            <div className="bond-label"><strong>{bond(pet.myEncounterCount)}</strong><span>个人相遇 {pet.myEncounterCount} 次</span></div>
+            <div className="meter" role="progressbar" aria-label="相遇缘分" aria-valuemin={0} aria-valuemax={6}
+              aria-valuenow={Math.min(6, pet.myEncounterCount)}>
+              <span style={{ width: `${Math.min(6, pet.myEncounterCount) / 6 * 100}%` }} />
+            </div>
           </div>
+          <button type="button" className="detail-quick-button resnap-button" onClick={onResnap}><Camera size={15} />再拍 TA</button>
         </div>}
         {foil && <span className="card-foil" aria-hidden="true" />}
       </article>

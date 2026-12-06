@@ -1,9 +1,10 @@
 'use client';
 
-import { ArrowUpRight, Droplets, Footprints, HeartHandshake, House, MapPin, Radar, X } from 'lucide-react';
+import { ArrowUpRight, ChevronRight, Droplets, Footprints, HeartHandshake, House, MapPin, Radar, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { COMMUNITY_PLACES, getPlace, getPublicPlace, MAP_SIZE } from '@/data/places';
-import { lostProfileFor, mapLocationLabels, neighborConnection, petMapPlace } from '@/lib/pets';
-import type { CommunityPlace, PetCard, PlaceId } from '@/types/pet';
+import { clueFor, foodLabels, lostProfileFor, mapLocationLabels, neighborConnection, petMapPlace, relativeTime, withinTwoHours } from '@/lib/pets';
+import type { CommunityPlace, EncounterLog, PetCard, PlaceId } from '@/types/pet';
 import type { Sheet } from './ActionSheet';
 import { PetSilhouette, Photo, SpeciesTag } from './PetVisuals';
 
@@ -12,6 +13,93 @@ const petLabel = (pet: PetCard) => `${pet.dexNumber} ${pet.unlocked ? pet.name :
 const mapTime = new Intl.DateTimeFormat('zh-CN', {
   month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit',
 });
+
+function useRotation(count: number, intervalMs: number) {
+  const [index, setIndex] = useState(0);
+  useEffect(() => {
+    if (count < 2) return;
+    const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let timer: number | undefined;
+    function syncTimer() {
+      window.clearInterval(timer);
+      if (!preference.matches) {
+        timer = window.setInterval(() => setIndex((current) => (current + 1) % count), intervalMs);
+      }
+    }
+    syncTimer();
+    preference.addEventListener('change', syncTimer);
+    return () => {
+      window.clearInterval(timer);
+      preference.removeEventListener('change', syncTimer);
+    };
+  }, [count, intervalMs]);
+  return count ? index % count : 0;
+}
+
+function encounterActivity(pet: PetCard, log: EncounterLog) {
+  const actor = pet.unlocked ? log.userName : '邻居';
+  const subject = `${pet.dexNumber} ${pet.unlocked ? pet.name : '待相遇毛孩'}`;
+  if (log.commentOnly) return `${actor}给 ${subject} 留了弹幕`;
+  switch (log.type) {
+    case 'encounter': return `${actor}遇见了 ${subject}`;
+    case 'feed': return `${actor}给 ${subject} 放了${foodLabels[pet.species]}`;
+    case 'water': return `${actor}给 ${subject} 换了清水`;
+    case 'sighting': return `${actor}记录了 ${subject} 的目击线索`;
+    case 'adoption': return `${actor}登记了 ${subject} 的领养意向`;
+    case 'sitting': return `${actor}登记了 ${subject} 的互助意向`;
+    case 'walk': return `${actor}登记了 ${subject} 的约遛意向`;
+  }
+}
+
+function EncounterTicker({ pets, onSelect }: { pets: PetCard[]; onSelect: (pet: PetCard) => void }) {
+  const entries = pets.flatMap((pet) => pet.logs.map((log) => {
+    const timestamp = Date.parse(log.timestamp);
+    if (!Number.isFinite(timestamp)) throw new Error(`${pet.dexNumber} 的相遇记录 ${log.id} 缺少有效时间。`);
+    return { pet, log, timestamp };
+  })).sort((first, second) => second.timestamp - first.timestamp).slice(0, 4);
+  const index = useRotation(entries.length, 3800);
+  const entry = entries[index];
+  if (!entry) return null;
+
+  const { pet, log } = entry;
+  const time = relativeTime(log.timestamp);
+  const activity = encounterActivity(pet, log);
+  return <button type="button" className="encounter-ticker" onClick={() => onSelect(pet)}
+    aria-label={`街区实时相遇动态，${time}，${activity}，在地图上查看`}>
+    <span className="ticker-indicator" aria-hidden="true" />
+    <span className="ticker-copy" key={`${pet.id}-${log.id}`}>
+      <time dateTime={log.timestamp}>{time}</time><span aria-hidden="true">·</span>
+      <span className="ticker-activity">{activity}</span>
+    </span>
+    <ChevronRight size={15} aria-hidden="true" />
+  </button>;
+}
+
+function markerStatus(pet: PetCard, place: CommunityPlace) {
+  if (pet.lastFedAt && withinTwoHours(pet.lastFedAt)) return `${relativeTime(pet.lastFedAt)}有投喂`;
+  if (!pet.unlocked) return `待相遇 · ${clueFor(pet).witnessCount} 位目击`;
+  if (pet.category === 'lost') return '急寻重逢！';
+  if (pet.neighborProfile?.walkRoutine) return `${pet.neighborProfile.walkRoutine} 约遛弯`;
+  if (pet.personalityTags.includes('爱晒太阳')) return '爱在花坛晒太阳';
+  return `${place.label} · ${pet.mapLocation?.meaning === 'encounter' ? '相遇点' : '常相遇'}`;
+}
+
+function AmbientBubble({ markers }: { markers: { place: CommunityPlace; pets: PetCard[] }[] }) {
+  const index = useRotation(markers.length, 3500);
+  const marker = markers[index];
+  if (!marker) return null;
+
+  const { place, pets: [pet] } = marker;
+  const width = 138;
+  const x = Math.min(MAP_SIZE - width - 5, Math.max(5, place.x - width / 2));
+  return <g className="ambient-bubble" key={pet.id} aria-hidden="true">
+    <g transform={`translate(${x} ${place.y - 47})`}>
+      <rect width={width} height="20" rx="10" />
+      <path d={`M${place.x - x - 4} 19.5l4 5 4-5`} />
+      <text x={width / 2} y="10" textAnchor="middle" dominantBaseline="central">{markerStatus(pet, place)}</text>
+    </g>
+  </g>;
+}
 
 function Tree({ x, y }: { x: number; y: number }) {
   return <g transform={`translate(${x} ${y})`}>
@@ -196,9 +284,10 @@ function MapPreview({ pet, place, group, sightings, onSelect, onClear, onDetail,
   </section>;
 }
 
-export function CommunityMap({ pets, selectedId, onSelect, onClear, onDetail, onSheet }: {
-  pets: PetCard[]; selectedId: string | null;
-  onSelect: (pet: PetCard) => void; onClear: () => void; onDetail: (pet: PetCard) => void; onSheet: (sheet: Sheet) => void;
+export function CommunityMap({ pets, roster, selectedId, onSelect, onClear, onDetail, onSheet }: {
+  pets: PetCard[]; roster: PetCard[]; selectedId: string | null;
+  onSelect: (pet: PetCard, showClue?: boolean) => void; onClear: () => void;
+  onDetail: (pet: PetCard) => void; onSheet: (sheet: Sheet) => void;
 }) {
   const groups = new Map<PlaceId, { place: CommunityPlace; pets: PetCard[] }>();
   const selected = pets.find((pet) => pet.id === selectedId);
@@ -211,8 +300,10 @@ export function CommunityMap({ pets, selectedId, onSelect, onClear, onDetail, on
     if (group) group.pets.push(pet);
     else groups.set(place.id, { place, pets: [pet] });
   }
+  const markers = [...groups.values()];
 
   return <div className="community-map">
+    <EncounterTicker pets={roster} onSelect={(pet) => onSelect(pet, false)} />
     <figure className="map-canvas" onClick={onClear}>
       <svg className="map-drawing" viewBox={`0 0 ${MAP_SIZE} ${MAP_SIZE}`} role="img" aria-label="手绘街区地标与相遇位置">
         <MapArtwork />
@@ -223,8 +314,9 @@ export function CommunityMap({ pets, selectedId, onSelect, onClear, onDetail, on
           <rect width="176" height="21" rx="5" />
           <text x="8" y="14">街区示意图 · 位置为大致范围</text>
         </g>
+        {!selectedId && <AmbientBubble markers={markers} />}
       </svg>
-      {[...groups.values()].map(({ place, pets: group }) => {
+      {markers.map(({ place, pets: group }) => {
         const [lead, next] = group;
         const active = group.some((pet) => pet.id === selectedId);
         return <button key={place.id} className={`map-marker${active ? ' marker-selected' : ''}`}

@@ -35,7 +35,12 @@ function MedalMark({ id }: { id: MilestoneBadgeId }) {
   }
 }
 
-export function EnamelBadge({ id, earned }: { id: MilestoneBadgeId; earned: boolean }) {
+type EnamelBadgeProps = { id: MilestoneBadgeId } & (
+  | { earned: true; progress?: never }
+  | { earned: boolean; progress: number }
+);
+
+export function EnamelBadge({ id, earned, progress }: EnamelBadgeProps) {
   const gradient = useId();
   const shape = medalShapes[id];
   return <svg className={`enamel-medal medal-${id}${earned ? '' : ' medal-locked'}`}
@@ -48,12 +53,18 @@ export function EnamelBadge({ id, earned }: { id: MilestoneBadgeId; earned: bool
         <stop offset="1" stopColor="var(--medal-fill)" />
       </linearGradient>
     </defs>
-    <path d={shape} fill="var(--medal-edge)" transform="translate(0 2)" />
-    <path d={shape} fill={`url(#${gradient})`} stroke="var(--medal-edge)" strokeWidth="1.35" />
-    <path d={shape} transform="translate(4.6 4.6) scale(.85625)" fill="none"
-      stroke="var(--medal-trim)" strokeWidth="1.5" />
-    <circle cx="32" cy="32" r="20" fill="none" stroke="var(--medal-trim)" strokeWidth=".7" strokeDasharray="1 2.3" />
-    <MedalMark id={id} />
+    {!earned && <g transform="rotate(-90 32 32)" fill="none" strokeWidth="3.5">
+      <circle cx="32" cy="32" r="29" className="medal-ring-track" />
+      <circle cx="32" cy="32" r="29" pathLength="1" strokeDasharray={`${progress} 1`} className="medal-ring-progress" />
+    </g>}
+    <g transform={earned ? undefined : 'translate(8.96 8.96) scale(.72)'}>
+      <path d={shape} fill="var(--medal-edge)" transform="translate(0 2)" />
+      <path d={shape} fill={`url(#${gradient})`} stroke="var(--medal-edge)" strokeWidth="1.35" />
+      <path d={shape} transform="translate(4.6 4.6) scale(.85625)" fill="none"
+        stroke="var(--medal-trim)" strokeWidth="1.5" />
+      <circle cx="32" cy="32" r="20" fill="none" stroke="var(--medal-trim)" strokeWidth=".7" strokeDasharray="1 2.3" />
+      <MedalMark id={id} />
+    </g>
   </svg>;
 }
 

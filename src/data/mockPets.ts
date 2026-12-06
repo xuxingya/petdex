@@ -139,5 +139,5 @@ export function createInitialState(now = Date.now()): PetDexState {
     const path = `/pets/roster/${number}.jpg`;
     return { ...entry, id: number, dexNumber: `#${number}`, imageUrl: path, referenceImagePath: path };
   });
-  return { version: 3, communityName: '阳光花园社区', userName: '3号楼邻居', equippedBadgeId: null, pets };
+  return { version: 3, communityName: '阳光花园社区', userName: '3号楼邻居', equippedBadgeId: 'first-five', pets };
 }

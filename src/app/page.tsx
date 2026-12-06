@@ -13,7 +13,8 @@ import { stopSpeech } from '@/lib/speech';
 import { loadState, resetState, saveState } from '@/lib/storage';
 import type { CapturePhoto, PetCard, PetDexState } from '@/types/pet';
 
-type Screen = { type: 'book' } | { type: 'detail'; id: string } | { type: 'capture'; capture: CaptureInput };
+type Screen = { type: 'book' } | { type: 'detail'; id: string }
+  | { type: 'capture'; capture: CaptureInput; returnToDetailId?: string };
 
 export default function PetDex() {
   const [state, setState] = useState<PetDexState | null>(null);
@@ -21,7 +22,7 @@ export default function PetDex() {
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<BookFilter>('all');
-  const [view, setView] = useState<BookView>('book');
+  const [view, setView] = useState<BookView>('map');
   const [mapPetId, setMapPetId] = useState<string | null>(null);
   const [highlight, setHighlight] = useState<BookHighlight | null>(null);
   const [newBadges, setNewBadges] = useState<MilestoneBadge[]>([]);
@@ -71,7 +72,7 @@ export default function PetDex() {
       setHighlight(null);
       setNewBadges([]);
       setFilter('all');
-      setView('book');
+      setView('map');
       setMapPetId(null);
       returnToBook();
       return true;
@@ -86,7 +87,7 @@ export default function PetDex() {
       <PawPrint size={34} /><h1>碰爪 · PetDex</h1>
       {bootError ? <><p className="inline-error" role="alert">{bootError}</p>
         <button className="button secondary" onClick={() => openSheet({ type: 'reset' })}>重置演示数据</button></> :
-        !sheet && <p role="status">正在打开收集册…</p>}
+        !sheet && <p role="status">正在打开街区地图…</p>}
       {sheet?.type === 'reset' && <ResetSheet error={error} onClose={closeSheet} onReset={reset} />}
     </div>;
   }
@@ -120,9 +121,10 @@ export default function PetDex() {
     return commit({ ...currentState, pets: currentState.pets.map((entry) => entry.id === pet.id ? pet : entry) });
   }
 
-  function selectMapPet(pet: PetCard) {
+  function selectMapPet(pet: PetCard, showClue = true) {
+    if (!matchesBookFilter(pet, filter)) setFilter('all');
     setMapPetId(pet.id);
-    if (!pet.unlocked) openSheet({ type: 'clue', pet });
+    if (showClue && !pet.unlocked) openSheet({ type: 'clue', pet });
   }
 
   function showMap(id: string) {
@@ -140,7 +142,8 @@ export default function PetDex() {
     stopSpeech();
     if (!muted) unlockAudio();
     setHighlight(null);
-    setScreen({ type: 'capture', capture: {
+    const returnToDetailId = screen.type === 'capture' ? screen.returnToDetailId : detail?.id;
+    setScreen({ type: 'capture', returnToDetailId, capture: {
       source, hintId, capturedAt: new Date().toISOString(), pets: currentState.pets, communityName: currentState.communityName,
     } });
     window.scrollTo(0, 0);
@@ -171,8 +174,10 @@ export default function PetDex() {
     const pets = isUnlock ? currentState.pets.map((entry) => entry.id === pet.id ? pet : entry) : [...currentState.pets, pet];
     const earnedIds = new Set(badges.filter((badge) => badge.earned).map((badge) => badge.id));
     const newlyEarned = milestoneBadges(pets).filter((badge) => badge.earned && !earnedIds.has(badge.id));
-    const highestBadge = newlyEarned[newlyEarned.length - 1];
-    if (!commit({ ...currentState, pets, equippedBadgeId: equippedBadgeId ?? highestBadge?.id ?? null })) return null;
+    const highestBadge = newlyEarned.at(-1);
+    const outranksEquipped = highestBadge && badges.findIndex(({ id }) => id === highestBadge.id)
+      > badges.findIndex(({ id }) => id === equippedBadgeId);
+    if (!commit({ ...currentState, pets, equippedBadgeId: outranksEquipped ? highestBadge.id : equippedBadgeId })) return null;
     if (highestBadge) setNewBadges(newlyEarned);
     if (!matchesBookFilter(pet, filter)) setFilter('all');
     setView('book');
@@ -230,14 +235,18 @@ export default function PetDex() {
       onSelect={(pet) => pet.unlocked ? showDetail(pet.id) : openSheet({ type: 'clue', pet })}
       onCapture={() => openSheet({ type: 'capture' })} onRename={() => openSheet({ type: 'rename' })}
       onReset={() => openSheet({ type: 'reset' })} />}
-    {detail && <PetDetail key={detail.id} pet={detail} voice={voice} error={sheet ? null : error} onBack={returnToBook}
+    {detail && <PetDetail key={detail.id} pet={detail} communityName={currentState.communityName}
+      voice={voice} error={sheet ? null : error} onBack={returnToBook}
       backLabel={view === 'map' ? '街区地图' : '收集册'} onMap={() => showMap(detail.id)}
+      onResnap={() => openSheet({ type: 'capture', hintId: detail.id })}
       onSheet={openSheet} onComment={(comment) => update(addLog(detail, currentState.userName, {
         type: 'encounter', comment, commentOnly: true, timestamp: new Date().toISOString(),
         location: detail.clue?.spot ?? currentState.communityName,
       }))} />}
     {screen.type === 'capture' && <CaptureScanner key={screen.capture.capturedAt} capture={screen.capture}
-      voice={voice} error={sheet ? null : error} onBack={returnToBook} onChangePhoto={() => openSheet({ type: 'capture', hintId: screen.capture.hintId })}
+      voice={voice} error={sheet ? null : error}
+      onBack={() => screen.returnToDetailId ? showDetail(screen.returnToDetailId) : returnToBook()}
+      onChangePhoto={() => openSheet({ type: 'capture', hintId: screen.capture.hintId })}
       onSighting={(pet, photo) => openSheet({ type: 'sighting', pet, photo })}
       onEncounter={encounter} onReveal={reveal} onFinishReveal={returnToBook} onMap={showMap} />}
     {sheet && <ActionSheet key={sheet.type} sheet={sheet} userName={currentState.userName} avatarId={currentState.avatarId} error={error}

@@ -39,7 +39,7 @@ export function BookHome({ state, badges, newBadges, onDismissToast, view, onVie
   onRename: () => void;
   onReset: () => void;
   mapPetId: string | null;
-  onMapSelect: (pet: PetCard) => void;
+  onMapSelect: (pet: PetCard, showClue?: boolean) => void;
   onMapClear: () => void;
   onMapDetail: (pet: PetCard) => void;
   onSheet: (sheet: Sheet) => void;
@@ -55,7 +55,15 @@ export function BookHome({ state, badges, newBadges, onDismissToast, view, onVie
   const visible = state.pets.filter((pet) => matchesBookFilter(pet, filter));
   const progress = `${unlocked / state.pets.length * 100}%`;
   const progressLabel = <span>已相遇 <strong>{unlocked}</strong> / {state.pets.length}</span>;
+  const avatar = <button type="button" className={`cover-avatar-button${view === 'map' ? ' compact-avatar-button' : ''}${equippedBadge ? ' has-badge' : ''}`}
+    onClick={onRename} aria-label={`我的碰爪名片，当前昵称 ${state.userName}`}>
+    <UserAvatar id={avatarId} />
+    {equippedBadge ? <span className="avatar-badge-pin" aria-hidden="true">
+      <EnamelBadge id={equippedBadge.id} earned />
+    </span> : view === 'book' && <span className="avatar-edit-dot" aria-hidden="true"><Pencil size={11} /></span>}
+  </button>;
   const identity = <div className="book-identity">
+    {view === 'map' && avatar}
     <button className="nickname" onClick={onRename} aria-label={`编辑昵称，当前为 ${state.userName}`}>
       <span>{state.userName}</span><Pencil size={12} />
     </button>
@@ -90,13 +98,7 @@ export function BookHome({ state, badges, newBadges, onDismissToast, view, onVie
             <h1>碰爪</h1>
             <p className="cover-subtitle">记录每一次街角相遇，让擦肩变成邻里连接</p>
           </div>
-          <button type="button" className={`cover-avatar-button${equippedBadge ? ' has-badge' : ''}`}
-            onClick={onRename} aria-label={`编辑我的碰爪名片与头像，当前昵称 ${state.userName}`}>
-            <UserAvatar id={avatarId} className="cover-avatar" />
-            {equippedBadge ? <span className="avatar-badge-pin" aria-hidden="true">
-              <EnamelBadge id={equippedBadge.id} earned />
-            </span> : <span className="avatar-edit-dot" aria-hidden="true"><Pencil size={11} /></span>}
-          </button>
+          {avatar}
         </div>
         <div className="progress-label">{progressLabel}{identity}</div>
         {meter}
@@ -105,9 +107,10 @@ export function BookHome({ state, badges, newBadges, onDismissToast, view, onVie
       <section className="badge-strip" aria-labelledby="badge-season">
         <h2 id="badge-season">{milestoneSeason}</h2>
         <div className="badge-row">
-          {badges.map((badge) => <button key={badge.id} className="badge-slot" type="button"
+          {badges.map((badge) => <button key={badge.id}
+            className={`badge-slot${newBadges.some(({ id }) => id === badge.id) ? ' badge-slot-fresh' : ''}`} type="button"
             aria-label={`${badge.badgeLabel}，${badge.progressText}，查看徽章`} onClick={showBadges}>
-            <EnamelBadge id={badge.id} earned={badge.earned} />
+            <EnamelBadge id={badge.id} earned={badge.earned} progress={badge.progress / badge.target} />
             <strong>{badge.title}</strong>
             <small>{badge.earned ? badge.id === state.equippedBadgeId ? '已佩戴' : '已点亮' : badge.shortProgress}</small>
           </button>)}
@@ -115,8 +118,8 @@ export function BookHome({ state, badges, newBadges, onDismissToast, view, onVie
       </section></> : <div className="compact-progress">{progressLabel}{meter}{identity}</div>}
 
       <nav className="segmented book-views" aria-label="图鉴视图">
-        <button aria-pressed={view === 'book'} onClick={() => onView('book')}><BookOpen size={16} />图鉴册</button>
         <button aria-pressed={view === 'map'} onClick={() => onView('map')}><Map size={16} />街区地图</button>
+        <button aria-pressed={view === 'book'} onClick={() => onView('book')}><BookOpen size={16} />图鉴册</button>
       </nav>
 
       <nav className="filters" aria-label="筛选图鉴">
@@ -128,7 +131,7 @@ export function BookHome({ state, badges, newBadges, onDismissToast, view, onVie
         ))}
       </nav>
 
-      {view === 'map' ? <CommunityMap pets={visible} selectedId={mapPetId} onSelect={onMapSelect}
+      {view === 'map' ? <CommunityMap pets={visible} roster={state.pets} selectedId={mapPetId} onSelect={onMapSelect}
         onClear={onMapClear} onDetail={onMapDetail} onSheet={onSheet} /> : visible.length ? (
         <div className="pet-grid">
           {visible.map((pet) => (
