@@ -33,7 +33,7 @@ function sharedCareHint(pets: PetCard[]) {
       return `你给${pet.name}${selfVerb} · ${neighborLog.userName}给它${neighborVerb}`;
     }
   }
-  return '记录街角相遇，让擦肩变成邻里连接';
+  return '记录与毛孩的每次相遇';
 }
 
 export function BookHome({ state, badges, newBadges, onDismissToast, view, onView, filter, onFilter, highlight, onSelect,
@@ -109,7 +109,7 @@ export function BookHome({ state, badges, newBadges, onDismissToast, view, onVie
           <div className="cover-copy">
             <p className="wordmark">PETDEX · <span>街区毛孩相遇图鉴</span></p>
             <h1>碰爪</h1>
-            <p className="cover-subtitle">记录每一次街角相遇，让擦肩变成邻里连接</p>
+            <p className="cover-subtitle">记录与毛孩的每次相遇</p>
           </div>
           {avatar}
         </div>
