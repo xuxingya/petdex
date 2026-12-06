@@ -142,6 +142,20 @@ export function PetDetail({ pet, communityName, error, voice, backLabel, onBack,
         <CalmTips tips={lost.calmTips} />
       </section>}
 
+      {pet.adoptionProfile?.story && <section className="paper rescue-story">
+        <div className="section-heading">
+          <h2><Heart size={17} />真实社区救助故事</h2>
+          <span className="status-pill warm">正在找家</span>
+        </div>
+        <div className="rescue-story-body">
+          {pet.adoptionProfile.storyPhoto && <Photo className="rescue-story-photo" src={pet.adoptionProfile.storyPhoto} alt={`${pet.name}伸出小爪打招呼`} sizes="124px" />}
+          <p>{pet.adoptionProfile.story}</p>
+        </div>
+        {canAdopt && <button className="button primary detail-map-link" onClick={() => onSheet({ type: 'adoption', pet })}>
+          <Heart size={16} />{pet.adoptionSubmitted ? '已记录领养意向 ✓' : `我想给 ${pet.name} 一个家`}
+        </button>}
+      </section>}
+
       {!lost && place && pet.mapLocation && <section className="paper detail-location">
         {connection && <p className="neighbor-connection"><HeartHandshake size={16} />{connection}</p>}
         <dl className="facts">
@@ -163,7 +177,7 @@ export function PetDetail({ pet, communityName, error, voice, backLabel, onBack,
               <div className="log-body"><div className="log-top"><strong>{log.userName}</strong>
                 <span>{log.commentOnly ? '弹幕' : text} · <time dateTime={time}>{relativeTime(time, now)}</time></span></div>
                 <p>{log.comment}</p><small>{log.location}</small>
-                {log.photo && <Photo className="log-photo" src={log.photo} alt="目击线索照片" sizes="112px" />}
+                {log.photo && <Photo className="log-photo" src={log.photo} alt={log.type === 'sighting' ? '目击线索照片' : '相遇实拍照片'} sizes="112px" />}
               </div>
             </li>;
           })}

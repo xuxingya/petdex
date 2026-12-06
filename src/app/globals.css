@@ -928,7 +928,11 @@ fieldset { padding: 0; border: 0; min-width: 0; }
 .bond strong { color: #785132; }
 .bond .meter span { background: linear-gradient(90deg, #e78e49, #e8b36a); transition: width .35s ease; }
 .resnap-button { background: #fff0d6; border-color: #e1bd86; }
-.traits, .timeline, .lost-profile, .detail-location { padding: 13px; }
+.traits, .timeline, .lost-profile, .detail-location, .rescue-story { padding: 13px; }
+.rescue-story { background: #fff9ee; border-color: #e6c697; }
+.rescue-story-body { display: grid; grid-template-columns: 104px 1fr; gap: 11px; align-items: start; margin-bottom: 6px; }
+.rescue-story-body p { font-size: 13px; line-height: 1.55; color: #4d3423; }
+.rescue-story-photo { width: 104px; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 10px; border: 1px solid #e3c89e; }
 .detail-map-link { margin-top: 8px; width: 100%; }
 .lost-profile { border-color: #eac5be; }
 .section-heading {

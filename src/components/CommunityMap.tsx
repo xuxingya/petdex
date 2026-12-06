@@ -80,6 +80,7 @@ function markerStatus(pet: PetCard, place: CommunityPlace) {
   if (!pet.unlocked) return `待相遇 · ${clueFor(pet).witnessCount} 位目击`;
   if (pet.category === 'lost') return '急寻重逢！';
   if (pet.neighborProfile?.walkRoutine) return `${pet.neighborProfile.walkRoutine} 约遛弯`;
+  if (pet.adoptionProfile?.story) return '救助康复 · 正在找家';
   if (pet.personalityTags.includes('爱晒太阳')) return '爱在花坛晒太阳';
   return `${place.label} · ${pet.mapLocation?.meaning === 'encounter' ? '相遇点' : '常相遇'}`;
 }

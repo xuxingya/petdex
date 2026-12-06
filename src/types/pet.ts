@@ -83,6 +83,8 @@ export interface PetCard extends GeneratedCard {
     rescuerName: string;
     rescuerWechat: string;
     requirements: string[];
+    story?: string;
+    storyPhoto?: string;
   };
   adoptionSubmitted?: boolean;
   neighborProfile?: {

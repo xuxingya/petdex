@@ -3,7 +3,7 @@ import { DEFAULT_AVATAR_ID, isUserAvatarId } from '@/components/UserAvatar';
 import { milestoneBadges } from '@/lib/pets';
 import type { PetDexState } from '@/types/pet';
 
-const STATE_KEY = 'petdex_state_v4';
+const STATE_KEY = 'petdex_state_v5';
 
 export function loadState(): PetDexState {
   const raw = window.localStorage.getItem(STATE_KEY);

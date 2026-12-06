@@ -6,7 +6,7 @@ export const DEMO_PHOTOS = [
   { url: '/pets/demo/demo-2.jpg', label: '石板路偶遇' },
   { url: '/pets/demo/demo-3.jpg', label: '绿门前坐着' },
   { url: '/pets/demo/demo-4.jpg', label: '穿小鞋出门' },
-  { url: '/pets/demo/demo-5.jpg', label: '落叶石阶' },
+  { url: '/pets/demo/demo-5.jpg', label: '0.5 伸爪打招呼' },
 ];
 
 export function createInitialState(now = Date.now()): PetDexState {
@@ -20,22 +20,30 @@ export function createInitialState(now = Date.now()): PetDexState {
   });
   const entries: Omit<PetCard, 'id' | 'dexNumber' | 'imageUrl' | 'referenceImagePath'>[] = [
     {
-      name: '点点', species: 'cat', category: 'stray', unlocked: true, myEncounterCount: 2, adoptable: true,
+      name: '0.5', species: 'cat', category: 'stray', unlocked: true, myEncounterCount: 2, adoptable: true,
       mapLocation: { placeId: 'north-garden', meaning: 'roaming-area' },
-      breed: '狸白点斑猫', coatFeatures: '白底，右耳和眼周有灰褐斑，身侧有圆斑',
-      rarity: 'SR', rarityTitle: '花坛巡游员', personalityTags: ['慢热', '爱晒太阳', '熟了给摸'],
-      skills: [{ name: '花坛定点巡逻', power: 88 }, { name: '慢眨眼回礼', power: 93 }],
-      voiceLine: '滴！点点上线，慢眨眼是它的暗号！',
-      clue: { placeId: 'north-garden', spot: '北门花坛旁的石阶', appearanceHint: '白底灰褐圆斑', witnessCount: 4 },
+      breed: '狸白短毛猫', coatFeatures: '白脸粉鼻、头顶棕色狸花斑，左眼因车祸摘除，右眼保留一半视力，爱伸出小白爪打招呼',
+      rarity: 'SSR', rarityTitle: '半瞳小勇士', personalityTags: ['爱伸爪碰碰', '温柔粘人', '正在找家'],
+      skills: [{ name: '伸出小白爪', power: 99 }, { name: '半瞳锁心术', power: 96 }],
+      voiceLine: '滴！我是 0.5，虽然只有半份视力，但有百分百爱你！',
+      clue: { placeId: 'north-garden', spot: '北门花坛旁的石阶', appearanceHint: '白脸粉鼻、头顶狸花斑，总爱伸出小白爪碰爪打招呼', witnessCount: 6 },
       adoptionProfile: {
-        neutered: '救助人已安排绝育', friendliness: '熟悉后愿意靠近，可轻摸头顶',
-        healthNote: '近期照料记录显示食欲稳定，领养前可与救助人确认体检。',
-        rescuerName: '小满', rescuerWechat: 'petdex-demo-xiaoman', requirements: ['科学喂养', '封窗', '接受回访'],
+        neutered: '已绝育，已完成车祸外伤手术恢复与基础驱虫',
+        friendliness: '非常温顺粘人，听见熟人声音会伸出小白爪碰爪打招呼',
+        healthNote: '因车祸失去左眼、右眼保留约 0.5 视力，进食与如厕均可自理；适合安静安全的室内家庭。',
+        rescuerName: '社区护猫小组 · 小满', rescuerWechat: 'petdex-demo-xiaoman',
+        requirements: ['室内科学喂养', '严格封窗', '温柔不弃养'],
+        story: '0.5 来自一段真实的流浪猫救助故事。遭遇车祸后，它失去了一只眼睛和另一只眼睛的一半视力；幸运的是，社区里的护猫小伙伴第一时间接力送医、轮流照料，帮它延续了生命。如今恢复良好的 0.5 依然爱伸出小白爪和人打招呼，正在等待一个真正属于它的温暖新家。',
+        storyPhoto: '/pets/demo/demo-5.jpg',
       },
       logs: [
-        log('001-a', '3号楼邻居', 'north-garden', 90, '今天愿意让我摸头了。', 'encounter', true),
-        log('001-b', '小满', 'north-garden', 600, '吃饭很积极，听到脚步声会探头。'),
-        log('001-c', '3号楼邻居', 'north-garden', 1590, '第一次见面，它在石阶晒太阳。', 'encounter', true),
+        {
+          ...log('001-a', '3号楼邻居', 'north-garden', 90, '今天去看 0.5，它一听见声音就伸出小白爪贴过来想碰爪，特别乖。', 'encounter', true),
+          photo: '/pets/demo/demo-5.jpg',
+        },
+        log('001-b', '护猫伙伴小满', 'north-garden', 480, '车祸那天多亏群里几位邻居接力送医才保住它的命。现在 0.5 恢复得很好，正在找一个温柔封窗的新家。'),
+        log('001-c', '草坪边的小周', 'north-garden', 960, '帮忙分担了术后复查接送，因为 0.5 认识了好几位同小区护猫邻居。', 'water'),
+        log('001-d', '3号楼邻居', 'north-garden', 1590, '第一次遇到 0.5，也是因为大家一起牵挂它，才真正和楼里的邻居熟络起来。', 'encounter', true),
       ],
     },
     {
