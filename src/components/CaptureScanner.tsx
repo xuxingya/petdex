@@ -1,11 +1,11 @@
 'use client';
 
 import { motion, useReducedMotion } from 'framer-motion';
-import { AlertCircle, Camera, Check, MapPin, Sparkles, Stamp } from 'lucide-react';
+import { AlertCircle, Camera, Check, House, MapPin, PawPrint, Sparkles, Stamp } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { getPlace } from '@/data/places';
 import { compressPhoto } from '@/lib/image';
-import { bond, nextDexNumber, relativeTime, rosterSummaries } from '@/lib/pets';
+import { bond, nextDexNumber, petMapPlace, relativeTime, rosterSummaries } from '@/lib/pets';
 import { confirmCandidate, routeIdentification, type ScanOutcome } from '@/lib/routing';
 import { playLostAlert, playStamp, stopAllSfx, unlockAudio } from '@/lib/sfx';
 import { speak, stopSpeech } from '@/lib/speech';
@@ -102,16 +102,17 @@ function Existing({ pet, reasons, onSave, onOverride }: {
   );
 }
 
-function RevealCard({ pet, draft, number, photo, voice, reasons, onSave, onFinish, onMap, onOverride }: {
+function RevealCard({ pet, draft, number, photo, voice, reasons, defaultLocation, onSave, onFinish, onMap, onOverride }: {
   pet?: PetCard; draft: GeneratedCard; number: string; photo: CapturePhoto; voice: VoiceOptions;
-  reasons: string[]; onSave: (reveal: Reveal) => SavedReveal | null;
+  reasons: string[]; defaultLocation?: PickedLocation | null;
+  onSave: (reveal: Reveal) => SavedReveal | null;
   onFinish: () => void; onMap: (id: string) => void; onOverride?: () => void;
 }) {
   const [saved, setSaved] = useState<SavedReveal | null>(null);
   const [speaking, setSpeaking] = useState(false);
   const [name, setName] = useState(draft.name);
   const [category, setCategory] = useState<'stray' | 'neighbor'>('stray');
-  const [picked, setPicked] = useState<PickedLocation | null>(null);
+  const [picked, setPicked] = useState<PickedLocation | null>(defaultLocation ?? null);
   const [missingPlace, setMissingPlace] = useState(false);
   const placeInput = useRef<HTMLInputElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
@@ -165,11 +166,28 @@ function RevealCard({ pet, draft, number, photo, voice, reasons, onSave, onFinis
       </div> : <div className="reveal-body">
         {!pet && <div className="paper name-editor">
           <label className="field">毛孩昵称<input value={name} onChange={(event) => setName(event.target.value)} maxLength={16} /></label>
-          <div className="segmented" aria-label="毛孩身份">
-            <button aria-pressed={category === 'stray'} onClick={() => setCategory('stray')}>社区毛孩</button>
-            <button aria-pressed={category === 'neighbor'} onClick={() => setCategory('neighbor')}>邻居宠</button>
-          </div>
-          <PlaceSelect label="在哪里相遇？（点地图落针或自由编辑）" value={picked} focusRef={placeInput} invalid={missingPlace} onChange={(next) => {
+          <fieldset className="identity-picker">
+            <legend>毛孩身份（点击选择）</legend>
+            <div className="identity-cards" role="radiogroup" aria-label="毛孩身份">
+              <button type="button" className="identity-card" role="radio" aria-checked={category === 'stray'}
+                onClick={() => setCategory('stray')}>
+                <span className="identity-card-head">
+                  <PawPrint size={15} /><strong>社区毛孩</strong>
+                  {category === 'stray' && <i className="identity-check" aria-hidden="true"><Check size={11} /></i>}
+                </span>
+                <small>流浪 / 店宠 · 支持投喂防重</small>
+              </button>
+              <button type="button" className="identity-card" role="radio" aria-checked={category === 'neighbor'}
+                onClick={() => setCategory('neighbor')}>
+                <span className="identity-card-head">
+                  <House size={15} /><strong>邻居宠</strong>
+                  {category === 'neighbor' && <i className="identity-check" aria-hidden="true"><Check size={11} /></i>}
+                </span>
+                <small>有主人 · 支持约遛与互助</small>
+              </button>
+            </div>
+          </fieldset>
+          <PlaceSelect label={defaultLocation ? '相遇地点（已默认定位，可点地图微调）' : '在哪里相遇？（点地图落针或自由编辑）'} value={picked} focusRef={placeInput} invalid={missingPlace} onChange={(next) => {
             setPicked(next);
             setMissingPlace(false);
           }} />
@@ -313,14 +331,21 @@ export function CaptureScanner({ capture, error, voice, onBack, onChangePhoto, o
           onSave={(comment) => onEncounter(outcome.pet, comment, photo)} onOverride={override} />;
         break;
       case 'unlock_silhouette':
-      case 'new':
+      case 'new': {
+        const hintPet = capture.hintId ? capture.pets.find((entry) => entry.id === capture.hintId) : undefined;
+        const hintPlace = hintPet ? petMapPlace(hintPet) : null;
+        const defaultLocation: PickedLocation | null = hintPlace
+          ? { placeId: hintPlace.id, locationName: hintPlace.name, point: { x: hintPlace.x, y: hintPlace.y } }
+          : null;
         content = <RevealCard key={outcome.type} pet={outcome.type === 'unlock_silhouette' ? outcome.pet : undefined}
           draft={outcome.type === 'new' ? outcome.draft : outcome.pet}
           number={outcome.type === 'new' ? nextDexNumber(capture.pets) : outcome.pet.dexNumber}
           photo={photo} voice={voice} reasons={outcome.type === 'new' ? [] : outcome.matchReasons}
+          defaultLocation={defaultLocation}
           onSave={(reveal) => onReveal(reveal, photo)} onFinish={onFinishReveal} onMap={onMap}
           onOverride={outcome.type === 'unlock_silhouette' ? override : undefined} />;
         break;
+      }
     }
   }
   return (

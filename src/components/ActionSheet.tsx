@@ -75,21 +75,27 @@ export function ResetSheet({ error, onReset, onClose }: {
 }
 
 function CapturePicker({ onPick }: { onPick: (source: File | string) => void }) {
+  const cameraInput = useRef<HTMLInputElement>(null);
+  const albumInput = useRef<HTMLInputElement>(null);
   return (
     <div className="form-stack">
       <div className="capture-options">
-        <label className="button primary file-button"><Camera size={19} />立即拍照
-          <input type="file" accept="image/*" capture="environment" onChange={(event) => {
-            const file = event.target.files?.[0];
-            if (file) onPick(file);
-          }} />
-        </label>
-        <label className="button secondary file-button"><ImagePlus size={19} />从相册选择
-          <input type="file" accept="image/*" onChange={(event) => {
-            const file = event.target.files?.[0];
-            if (file) onPick(file);
-          }} />
-        </label>
+        <button type="button" className="button primary" onClick={() => cameraInput.current?.click()}>
+          <Camera size={19} />立即拍照
+        </button>
+        <button type="button" className="button secondary" onClick={() => albumInput.current?.click()}>
+          <ImagePlus size={19} />从相册选择
+        </button>
+        <input ref={cameraInput} type="file" accept="image/*" capture="environment" hidden onChange={(event) => {
+          const file = event.target.files?.[0];
+          event.target.value = '';
+          if (file) onPick(file);
+        }} />
+        <input ref={albumInput} type="file" accept="image/*" hidden onChange={(event) => {
+          const file = event.target.files?.[0];
+          event.target.value = '';
+          if (file) onPick(file);
+        }} />
       </div>
       <div className="demo-box">
         <h3>使用演示毛孩照</h3>

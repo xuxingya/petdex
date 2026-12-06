@@ -1310,7 +1310,39 @@ fieldset { padding: 0; border: 0; min-width: 0; }
 .reveal-body { display: grid; gap: 10px; margin-top: 13px; }
 .subtitle { display: flex; justify-content: space-between; align-items: center; gap: 4px; min-height: 44px; margin-top: 13px; padding: 6px 7px; border-radius: 12px; background: #f3e5d3; color: #684a37; font-size: 13px; }
 .subtitle p { overflow-wrap: anywhere; min-width: 0; }
-.name-editor { display: grid; gap: 8px; padding: 10px; }
+.name-editor { display: grid; gap: 11px; padding: 12px; }
+.identity-picker legend { font-size: 13px; font-weight: 740; margin-bottom: 6px; }
+.identity-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.identity-card {
+  display: grid;
+  gap: 3px;
+  text-align: left;
+  padding: 9px 10px;
+  border-radius: 11px;
+  border: 1.5px solid #e4d4c0;
+  background: var(--paper);
+  color: #5c4333;
+  transition: border-color .15s, background .15s, box-shadow .15s;
+}
+.identity-card[aria-checked="true"] {
+  border-color: #c87b3d;
+  background: #fff3db;
+  color: #4f2812;
+  box-shadow: 0 2px 0 #e6c699;
+}
+.identity-card-head { display: flex; align-items: center; gap: 5px; font-size: 13px; }
+.identity-card-head strong { font-weight: 820; }
+.identity-card small { font-size: 11px; color: var(--muted); line-height: 1.35; }
+.identity-check {
+  margin-left: auto;
+  width: 17px;
+  height: 17px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #c87b3d;
+  color: white;
+}
 .override-button { margin-top: 8px; }
 
 .sheet {
