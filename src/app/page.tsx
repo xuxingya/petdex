@@ -162,14 +162,15 @@ export default function PetDex() {
     const label = `${isUnlock ? '首次相遇' : '建档相遇'} · ${currentState.userName} · ${encounterDate(photo.capturedAt)}`;
     const dexNumber = isUnlock ? result.pet.dexNumber : nextDexNumber(currentState.pets);
     const place = isUnlock ? getPublicPlace(clueFor(result.pet).placeId) : getPlace(result.placeId);
+    const locationName = isUnlock ? place.name : result.locationName;
     const base: PetCard = isUnlock ? result.pet : {
       ...result.draft, id: dexNumber.slice(1), dexNumber, name: result.name, category: result.category,
       unlocked: true, myEncounterCount: 1, imageUrl: photo.thumbnail, logs: [],
-      mapLocation: { placeId: place.id, meaning: 'encounter' },
+      mapLocation: { placeId: place.id, meaning: 'encounter', point: result.point, customLabel: locationName !== place.name ? locationName : undefined },
     };
     const pet = addLog({ ...base, unlocked: true, myEncounterCount: 1, imageUrl: photo.thumbnail, stampLabel: label }, currentState.userName, {
       type: 'encounter', comment: isUnlock ? '第一次遇到它，点亮了图鉴。' : '记录了这张新图鉴卡。',
-      timestamp: photo.capturedAt, location: place.name, placeId: place.id,
+      timestamp: photo.capturedAt, location: locationName, placeId: place.id, point: isUnlock ? undefined : result.point,
     });
     const pets = isUnlock ? currentState.pets.map((entry) => entry.id === pet.id ? pet : entry) : [...currentState.pets, pet];
     const earnedIds = new Set(badges.filter((badge) => badge.earned).map((badge) => badge.id));
@@ -212,7 +213,7 @@ export default function PetDex() {
         const place = getPlace(action.placeId);
         const saved = update(addLog({ ...pet, lostProfile: { ...profile, latestSightingReported: true } },
           currentState.userName, {
-            type: 'sighting', location: place.name, placeId: place.id, observedAt: action.observedAt,
+            type: 'sighting', location: action.locationName, placeId: place.id, point: action.point, observedAt: action.observedAt,
             comment: [action.status, action.note].filter(Boolean).join(' · '),
             timestamp, photo: action.photo?.thumbnail,
           }));

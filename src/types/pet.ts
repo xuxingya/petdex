@@ -15,9 +15,16 @@ export interface CommunityPlace {
   radius: number;
 }
 
+export interface MapPoint {
+  x: number;
+  y: number;
+}
+
 export interface PetMapLocation {
   placeId: PlaceId;
   meaning: 'home-area' | 'roaming-area' | 'encounter';
+  point?: MapPoint;
+  customLabel?: string;
 }
 
 export interface PetSkill {
@@ -33,6 +40,7 @@ export interface EncounterLog {
   location: string;
   timestamp: string;
   placeId?: PlaceId;
+  point?: MapPoint;
   observedAt?: string;
   comment: string;
   type: LogType;

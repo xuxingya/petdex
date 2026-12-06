@@ -20,7 +20,16 @@ export function clueFor(pet: PetCard) {
 export function petMapPlace(pet: PetCard) {
   if (!pet.unlocked) return getPublicPlace(clueFor(pet).placeId);
   if (pet.category === 'lost') return getPlace(lostProfileFor(pet).lastSeenPlaceId);
-  return pet.mapLocation === null ? null : getPlace(pet.mapLocation.placeId);
+  if (pet.mapLocation === null) return null;
+  const base = getPlace(pet.mapLocation.placeId);
+  if (!pet.mapLocation.point && !pet.mapLocation.customLabel) return base;
+  return {
+    ...base,
+    x: pet.mapLocation.point?.x ?? base.x,
+    y: pet.mapLocation.point?.y ?? base.y,
+    name: pet.mapLocation.customLabel || base.name,
+    label: pet.mapLocation.customLabel || base.label,
+  };
 }
 
 export const mapLocationLabels = {

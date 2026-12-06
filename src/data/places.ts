@@ -22,3 +22,16 @@ export function getPublicPlace(placeId: PlaceId): CommunityPlace {
   if (placeId === 'building-5') throw new Error('寻宝线索和遛弯点必须位于公共地标。');
   return getPlace(placeId);
 }
+
+export function nearestPlace(x: number, y: number): CommunityPlace {
+  let closest = COMMUNITY_PLACES[0];
+  let best = Infinity;
+  for (const place of COMMUNITY_PLACES) {
+    const distance = Math.hypot(place.x - x, place.y - y);
+    if (distance < best) {
+      best = distance;
+      closest = place;
+    }
+  }
+  return closest;
+}

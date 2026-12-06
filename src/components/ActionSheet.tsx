@@ -5,10 +5,10 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { DEMO_PHOTOS } from '@/data/mockPets';
 import { getPlace, getPublicPlace } from '@/data/places';
 import { clueFor, foodLabels, lostProfileFor, milestoneSeason, relativeTime, walkRoleLabels, withinTwoHours, type MilestoneBadge } from '@/lib/pets';
-import type { CapturePhoto, MilestoneBadgeId, PetCard, PlaceId, UserAvatarId } from '@/types/pet';
+import type { CapturePhoto, MapPoint, MilestoneBadgeId, PetCard, PlaceId, UserAvatarId } from '@/types/pet';
 import { EnamelBadge } from './EnamelBadge';
 import { PetSilhouette, Photo } from './PetVisuals';
-import { PlaceSelect } from './PlaceSelect';
+import { PlaceSelect, type PickedLocation } from './PlaceSelect';
 import { DEFAULT_AVATAR_ID, USER_AVATARS, UserAvatar } from './UserAvatar';
 
 export type Sheet =
@@ -22,7 +22,7 @@ export type CareAction =
   | { type: 'adoption'; contact: string; note: string }
   | { type: 'sitting'; mode: 'request' | 'offer'; schedule: string; note: string }
   | ({ type: 'walk' } & Omit<NonNullable<PetCard['walkIntent']>, 'createdAt'>)
-  | { type: 'sighting'; placeId: PlaceId; observedAt: string; status: string; note: string; photo?: CapturePhoto };
+  | { type: 'sighting'; placeId: PlaceId; locationName: string; point?: MapPoint; observedAt: string; status: string; note: string; photo?: CapturePhoto };
 
 const sightingStatuses = ['在原地停留', '正在移动', '躲在车底或草丛'];
 const availability = ['工作日晚上', '周末', '节假日'];
@@ -192,37 +192,47 @@ export function CalmTips({ tips }: { tips: [string, string, string] }) {
 }
 
 function Sighting({ pet, photo, onSave }: { pet: PetCard; photo?: CapturePhoto; onSave: (action: CareAction) => void }) {
-  const [placeId, setPlaceId] = useState('');
+  const [picked, setPicked] = useState<PickedLocation | null>(null);
   const [missingPlace, setMissingPlace] = useState(false);
   const [status, setStatus] = useState(sightingStatuses[0]);
   const [defaultTime] = useState(() => {
     const now = new Date();
     return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
   });
-  const firstPlaceButton = useRef<HTMLButtonElement>(null);
+  const placeInput = useRef<HTMLInputElement>(null);
   const profile = lostProfileFor(pet);
   return (
     <form className="form-stack" onSubmit={(event) => {
       event.preventDefault();
-      if (!placeId) {
+      const locationName = picked?.locationName.trim() ?? '';
+      if (!picked || !locationName) {
         setMissingPlace(true);
-        firstPlaceButton.current?.focus();
+        placeInput.current?.focus();
         return;
       }
       const form = new FormData(event.currentTarget);
-      const place = getPlace(placeId);
+      const place = getPlace(picked.placeId);
       const observedAt = new Date(String(form.get('observedAt'))).toISOString();
-      onSave({ type: 'sighting', placeId: place.id, observedAt, status, note: String(form.get('note')).trim(), photo });
+      onSave({
+        type: 'sighting',
+        placeId: place.id,
+        locationName,
+        point: picked.point,
+        observedAt,
+        status,
+        note: String(form.get('note')).trim(),
+        photo,
+      });
     }}>
       <div className="notice red-notice"><MapPin size={18} /><div><strong>{profile.ownerName} · 走失第 {profile.lostDays} 天</strong>
         <p>登记最后出现 · {getPlace(profile.lastSeenPlaceId).name}</p></div></div>
       {photo && <figure className="sighting-photo"><Photo src={photo.thumbnail} alt="本次目击照片" />
         <figcaption>本次照片 · {new Date(photo.capturedAt).toLocaleString('zh-CN')}</figcaption></figure>}
-      <PlaceSelect label="目击地点" value={placeId} firstButtonRef={firstPlaceButton} invalid={missingPlace} onChange={(value) => {
-        setPlaceId(value);
+      <PlaceSelect label="目击地点（点地图落针或自由编辑）" value={picked} focusRef={placeInput} invalid={missingPlace} onChange={(next) => {
+        setPicked(next);
         setMissingPlace(false);
       }} />
-      {missingPlace && <p className="inline-error" id="encounter-place-error" role="alert">请选择目击到的街区地标。</p>}
+      {missingPlace && <p className="inline-error" id="encounter-place-error" role="alert">请在地图上点选目击位置或填写具体地点。</p>}
       <label className="field">目击时间<input type="datetime-local" name="observedAt" defaultValue={defaultTime} required /></label>
       <fieldset><legend>毛孩现在的状态</legend><div className="chips">
         {sightingStatuses.map((item) => <label className="chip radio-chip" key={item}>

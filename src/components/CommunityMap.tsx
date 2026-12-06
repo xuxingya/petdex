@@ -110,7 +110,7 @@ function Tree({ x, y }: { x: number; y: number }) {
   </g>;
 }
 
-function MapArtwork() {
+export function MapArtwork() {
   return <g className="map-artwork">
     <defs>
       <pattern id="map-paper-dots" width="11" height="13" patternUnits="userSpaceOnUse">
@@ -191,7 +191,9 @@ function recentSightings(pet: PetCard) {
     if (!log.placeId || !log.observedAt || !Number.isFinite(Date.parse(log.observedAt))) {
       throw new Error(`${pet.dexNumber} 的目击线索 ${log.id} 缺少有效地标或时间。`);
     }
-    return { id: log.id, place: getPlace(log.placeId), observedAt: log.observedAt };
+    const base = getPlace(log.placeId);
+    const place = log.point ? { ...base, x: log.point.x, y: log.point.y, name: log.location || base.name } : { ...base, name: log.location || base.name };
+    return { id: log.id, place, observedAt: log.observedAt };
   }).sort((first, second) => Date.parse(second.observedAt) - Date.parse(first.observedAt)).slice(0, 3);
 }
 
@@ -284,21 +286,26 @@ function MapPreview({ pet, place, group, sightings, onSelect, onClear, onDetail,
   </section>;
 }
 
+function markerKey(place: CommunityPlace) {
+  return `${place.id}:${Math.round(place.x)},${Math.round(place.y)}`;
+}
+
 export function CommunityMap({ pets, roster, selectedId, onSelect, onClear, onDetail, onSheet }: {
   pets: PetCard[]; roster: PetCard[]; selectedId: string | null;
   onSelect: (pet: PetCard, showClue?: boolean) => void; onClear: () => void;
   onDetail: (pet: PetCard) => void; onSheet: (sheet: Sheet) => void;
 }) {
-  const groups = new Map<PlaceId, { place: CommunityPlace; pets: PetCard[] }>();
+  const groups = new Map<string, { key: string; place: CommunityPlace; pets: PetCard[] }>();
   const selected = pets.find((pet) => pet.id === selectedId);
   const place = selected && petMapPlace(selected);
   const sightings = selected?.unlocked && selected.category === 'lost' ? recentSightings(selected) : [];
   for (const pet of [...pets].sort((first, second) => priority(first) - priority(second))) {
-    const place = petMapPlace(pet);
-    if (!place) continue;
-    const group = groups.get(place.id);
+    const petPlace = petMapPlace(pet);
+    if (!petPlace) continue;
+    const key = markerKey(petPlace);
+    const group = groups.get(key);
     if (group) group.pets.push(pet);
-    else groups.set(place.id, { place, pets: [pet] });
+    else groups.set(key, { key, place: petPlace, pets: [pet] });
   }
   const markers = [...groups.values()];
 
@@ -316,10 +323,10 @@ export function CommunityMap({ pets, roster, selectedId, onSelect, onClear, onDe
         </g>
         {!selectedId && <AmbientBubble markers={markers} />}
       </svg>
-      {markers.map(({ place, pets: group }) => {
+      {markers.map(({ key, place, pets: group }) => {
         const [lead, next] = group;
         const active = group.some((pet) => pet.id === selectedId);
-        return <button key={place.id} className={`map-marker${active ? ' marker-selected' : ''}`}
+        return <button key={key} className={`map-marker${active ? ' marker-selected' : ''}`}
           style={{ left: `${place.x / MAP_SIZE * 100}%`, top: `${place.y / MAP_SIZE * 100}%` }}
           aria-label={`${place.name} · ${petLabel(lead)}${next ? ` · 共 ${group.length} 只毛孩` : ''}`} aria-pressed={active}
           onClick={(event) => { event.stopPropagation(); onSelect(lead); }}>
@@ -332,7 +339,7 @@ export function CommunityMap({ pets, roster, selectedId, onSelect, onClear, onDe
         </button>;
       })}
     </figure>
-    {selected && place && <MapPreview pet={selected} place={place} group={groups.get(place.id)!.pets}
+    {selected && place && <MapPreview pet={selected} place={place} group={groups.get(markerKey(place))!.pets}
       sightings={sightings} onSelect={onSelect} onClear={onClear} onDetail={onDetail} onSheet={onSheet} />}
   </div>;
 }

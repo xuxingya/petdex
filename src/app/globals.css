@@ -1411,8 +1411,50 @@ input::placeholder { color: #8b775f; opacity: 1; font-size: 13px; }
 .radio-chip { cursor: pointer; }
 .radio-chip input { width: 12px; height: 12px; accent-color: #af632b; }
 .form-stack legend { font-size: 13px; font-weight: 740; margin-bottom: 5px; }
-.place-picker legend { font-size: 13px; font-weight: 740; margin-bottom: 6px; }
-.place-picker-invalid .chips { padding: 6px; border-radius: 10px; border: 1px solid #d97366; background: #fff5f2; }
+.place-picker { display: grid; gap: 8px; }
+.place-picker legend { font-size: 13px; font-weight: 740; margin-bottom: 2px; }
+.place-picker-invalid .mini-map-box { border-color: #d97366; box-shadow: 0 0 0 2px #f6c4bc; }
+.mini-map-box {
+  position: relative;
+  width: min(100%, 268px);
+  margin: 0 auto;
+  border-radius: 13px;
+  overflow: hidden;
+  border: 1.5px solid #dfd0ba;
+  background: var(--cream);
+  box-shadow: 0 2px 0 #e9dcc9;
+}
+.mini-map-svg {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  cursor: crosshair;
+  touch-action: manipulation;
+}
+.mini-map-landmark circle { fill: #fff8ea; stroke: #8d684c; stroke-width: 2; }
+.mini-map-landmark text { font-size: 11px; pointer-events: none; }
+.mini-map-pin { pointer-events: none; }
+.mini-pin-halo { fill: #e86b4238; stroke: #c94e34; stroke-width: 1.5; animation: map-radar 2s ease-in-out infinite; }
+.mini-pin-drop { fill: #d64e34; stroke: #fff8ee; stroke-width: 2; filter: drop-shadow(0 3px 4px #4d221466); }
+.mini-map-tip {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 99px;
+  background: #fff9edeb;
+  border: 1px solid #dfd0ba;
+  color: #6b4933;
+  font-size: 11px;
+  font-weight: 750;
+  pointer-events: none;
+}
+.place-quick-chips { gap: 5px; }
+.place-quick-chips .chip { min-height: 30px; font-size: 11px; padding: 3px 8px; }
+.place-name-field { margin-top: 2px; }
 .sighting-photo .photo { width: min(100%, 185px); height: 102px; border-radius: 8px; }
 .calm-tips { padding: 9px; margin-top: 6px; border-radius: 9px; background: #fff2e2; color: #6b4d37; }
 .calm-tips ol { list-style: decimal; padding-left: 20px; margin: 5px 0 0; font-size: 13px; line-height: 1.5; }

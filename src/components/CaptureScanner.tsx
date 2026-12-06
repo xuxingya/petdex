@@ -9,10 +9,10 @@ import { bond, nextDexNumber, relativeTime, rosterSummaries } from '@/lib/pets';
 import { confirmCandidate, routeIdentification, type ScanOutcome } from '@/lib/routing';
 import { playLostAlert, playStamp, stopAllSfx, unlockAudio } from '@/lib/sfx';
 import { speak, stopSpeech } from '@/lib/speech';
-import type { CapturePhoto, GeneratedCard, IdentifyResponse, PetCard, PetCategory, PlaceId } from '@/types/pet';
+import type { CapturePhoto, GeneratedCard, IdentifyResponse, MapPoint, PetCard, PetCategory, PlaceId } from '@/types/pet';
 import { EncounterHud, EncounterStage } from './EncounterStage';
 import { PetSilhouette, PetTraits, Photo, Rarity, SpeciesTag, VoiceControls, type VoiceOptions } from './PetVisuals';
-import { PlaceSelect } from './PlaceSelect';
+import { PlaceSelect, type PickedLocation } from './PlaceSelect';
 
 export interface CaptureInput {
   source: File | string;
@@ -23,7 +23,7 @@ export interface CaptureInput {
 }
 
 export type Reveal = { pet: PetCard } | {
-  draft: GeneratedCard; name: string; category: Exclude<PetCategory, 'lost'>; placeId: PlaceId;
+  draft: GeneratedCard; name: string; category: Exclude<PetCategory, 'lost'>; placeId: PlaceId; locationName: string; point?: MapPoint;
 };
 type SavedReveal = { id: string; label: string };
 type ScanState =
@@ -111,9 +111,9 @@ function RevealCard({ pet, draft, number, photo, voice, reasons, onSave, onFinis
   const [speaking, setSpeaking] = useState(false);
   const [name, setName] = useState(draft.name);
   const [category, setCategory] = useState<'stray' | 'neighbor'>('stray');
-  const [placeId, setPlaceId] = useState('');
+  const [picked, setPicked] = useState<PickedLocation | null>(null);
   const [missingPlace, setMissingPlace] = useState(false);
-  const placeSelect = useRef<HTMLButtonElement>(null);
+  const placeInput = useRef<HTMLInputElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const reducedMotion = useReducedMotion();
   const foil = draft.rarity === 'SR' || draft.rarity === 'SSR';
@@ -159,7 +159,7 @@ function RevealCard({ pet, draft, number, photo, voice, reasons, onSave, onFinis
       <div className="subtitle" role="status"><p>「{spokenLine}」</p>
         {!(saved && pet) && <VoiceControls line={spokenLine} {...voice} />}</div>
       {saved && !pet ? <div className="reveal-body">
-        <p className="notice green-notice" role="status"><Check size={18} />已收入图鉴 · {getPlace(placeId).name}</p>
+        <p className="notice green-notice" role="status"><Check size={18} />已收入图鉴 · {picked?.locationName.trim() || ''}</p>
         <button className="button primary" onClick={() => onMap(saved.id)}><MapPin size={18} />在地图查看</button>
         <button className="button secondary" onClick={onFinish}>返回收集册</button>
       </div> : <div className="reveal-body">
@@ -169,22 +169,28 @@ function RevealCard({ pet, draft, number, photo, voice, reasons, onSave, onFinis
             <button aria-pressed={category === 'stray'} onClick={() => setCategory('stray')}>社区毛孩</button>
             <button aria-pressed={category === 'neighbor'} onClick={() => setCategory('neighbor')}>邻居宠</button>
           </div>
-          <PlaceSelect label="在哪里相遇？" value={placeId} firstButtonRef={placeSelect} invalid={missingPlace} onChange={(value) => {
-            setPlaceId(value);
+          <PlaceSelect label="在哪里相遇？（点地图落针或自由编辑）" value={picked} focusRef={placeInput} invalid={missingPlace} onChange={(next) => {
+            setPicked(next);
             setMissingPlace(false);
           }} />
-          {missingPlace && <p className="inline-error" id="encounter-place-error" role="alert">请选择这次相遇的街区地标。</p>}
+          {missingPlace && <p className="inline-error" id="encounter-place-error" role="alert">请在地图上点选相遇位置或填写具体地点。</p>}
         </div>}
         <MatchReasons reasons={reasons} />
         <PetTraits card={draft} />
         <button className="button primary" disabled={Boolean(saved) || !name.trim()} onClick={() => {
-          if (!pet && !placeId) {
+          const locationName = picked?.locationName.trim() ?? '';
+          if (!pet && (!picked || !locationName)) {
             setMissingPlace(true);
-            placeSelect.current?.focus();
+            placeInput.current?.focus();
             return;
           }
           const result = onSave(pet ? { pet } : {
-            name: name.trim(), category, placeId: getPlace(placeId).id, draft: { ...draft, voiceLine: spokenLine },
+            name: name.trim(),
+            category,
+            placeId: getPlace(picked!.placeId).id,
+            locationName,
+            point: picked!.point,
+            draft: { ...draft, voiceLine: spokenLine },
           });
           if (result) {
             unlockAudio();
