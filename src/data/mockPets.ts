@@ -39,12 +39,17 @@ export function createInitialState(now = Date.now()): PetDexState {
       ],
     },
     {
-      name: '大嗓门', species: 'cat', category: 'stray', unlocked: true, myEncounterCount: 1, lastFedAt: ago(240),
+      name: '大嗓门', species: 'cat', category: 'stray', unlocked: true, myEncounterCount: 1, adoptable: true, lastFedAt: ago(240),
       mapLocation: { placeId: 'green-door', meaning: 'roaming-area' },
       breed: '橘白短毛猫', coatFeatures: '宽大的倒 V 字白脸，橘色头顶，白胸，常端坐张嘴叫',
       rarity: 'R', rarityTitle: '街区广播员', personalityTags: ['话痨', '爱迎客', '饭点准时'],
       skills: [{ name: '三栋楼都听见', power: 97 }, { name: '塑料袋瞬移', power: 82 }],
       voiceLine: '滴！大嗓门来了，自带街区广播！',
+      adoptionProfile: {
+        neutered: '社区 TNR 已绝育（右耳剪耳标记）', friendliness: '非常亲人话痨，主动迎人贴贴',
+        healthNote: '日常在绿门咖啡馆外由邻居轮流照料，食欲和精神都很好。',
+        rescuerName: '5号楼阿圆', rescuerWechat: 'petdex-demo-ayuan', requirements: ['科学喂养', '封窗', '接受回访'],
+      },
       logs: [
         log('002-a', '5号楼阿圆', 'green-door', 240, '留了一小份猫粮。', 'feed'),
         log('002-b', '3号楼邻居', 'green-door', 325, '给它换了清水。', 'water', true),
@@ -90,13 +95,18 @@ export function createInitialState(now = Date.now()): PetDexState {
       ],
     },
     {
-      name: '橘座', species: 'cat', category: 'stray', unlocked: false, myEncounterCount: 0, lastFedAt: ago(25),
+      name: '橘座', species: 'cat', category: 'stray', unlocked: false, myEncounterCount: 0, adoptable: true, lastFedAt: ago(25),
       mapLocation: { placeId: 'hacker-lawn', meaning: 'roaming-area' },
       breed: '全橘虎斑猫', coatFeatures: '全身橘色虎斑，额头 M 纹、环纹尾巴，无白袜',
       rarity: 'SSR', rarityTitle: '草坪守护神', personalityTags: ['爱躺平', '晒太阳达人', '领地巡逻员'],
       skills: [{ name: '翻肚皮碰瓷', power: 96 }, { name: '树荫精准占位', power: 89 }],
       voiceLine: '滴！发现橘座，必杀技是翻肚皮碰瓷！',
       clue: { placeId: 'hacker-lawn', spot: 'AI Hacker House 草坪的树荫下', appearanceHint: '全身橘虎斑，额头 M 字纹，四爪没有白袜。', witnessCount: 4 },
+      adoptionProfile: {
+        neutered: '已完成绝育与基础驱虫', friendliness: '超亲人，主动翻肚皮给撸',
+        healthNote: '长期在草坪晒太阳，邻居投喂记录稳定，领养前建议做常规体检。',
+        rescuerName: '草坪边的小周', rescuerWechat: 'petdex-demo-xiaozhou', requirements: ['科学喂养', '封窗', '不弃养'],
+      },
       logs: [log('005-a', '草坪边的小周', 'hacker-lawn', 25, '刚放下一小份猫粮，它吃完去树荫趴着了。', 'feed')],
     },
     {
@@ -115,22 +125,32 @@ export function createInitialState(now = Date.now()): PetDexState {
       logs: [],
     },
     {
-      name: '奥利奥', species: 'cat', category: 'stray', unlocked: false, myEncounterCount: 0,
+      name: '奥利奥', species: 'cat', category: 'stray', unlocked: false, myEncounterCount: 0, adoptable: true,
       mapLocation: { placeId: 'express-station', meaning: 'roaming-area' },
       breed: '黑白奶牛猫', coatFeatures: '黑帽、白鼻梁、白爪子',
       rarity: 'R', rarityTitle: '绿篱哨兵', personalityTags: ['机灵', '爱绕路', '轻手轻脚'],
       skills: [{ name: '白手套潜行', power: 87 }, { name: '叶幕后观察', power: 76 }],
       voiceLine: '滴！奥利奥戴着白手套来啦！',
-      clue: { placeId: 'express-station', spot: '3号楼快递站旁的绿篱', appearanceHint: '黑帽白鼻梁，爪子像白手套。', witnessCount: 2 }, logs: [],
+      clue: { placeId: 'express-station', spot: '3号楼快递站旁的绿篱', appearanceHint: '黑帽白鼻梁，爪子像白手套。', witnessCount: 2 },
+      adoptionProfile: {
+        neutered: '已由社区救助群登记待绝育', friendliness: '略谨慎，拿猫条容易混熟',
+        healthNote: '活泼敏捷，领养前可与救助人核对体检与驱虫记录。',
+        rescuerName: '小满', rescuerWechat: 'petdex-demo-xiaoman', requirements: ['科学喂养', '封窗', '有耐心'],
+      }, logs: [],
     },
     {
-      name: '豆包', species: 'cat', category: 'stray', unlocked: false, myEncounterCount: 0,
+      name: '豆包', species: 'cat', category: 'stray', unlocked: false, myEncounterCount: 0, adoptable: true,
       mapLocation: { placeId: 'garage-entrance', meaning: 'roaming-area' },
       breed: '异瞳纯白短毛猫', coatFeatures: '右眼浅蓝、左眼琥珀，全身纯白无斑',
       rarity: 'SSR', rarityTitle: '双色小灯笼', personalityTags: ['怕生', '脚步轻', '爱找角落'],
       skills: [{ name: '双色凝视', power: 95 }, { name: '角落隐身', power: 81 }],
       voiceLine: '滴！豆包来了，眼里藏着两种颜色！',
-      clue: { placeId: 'garage-entrance', spot: '地下车库入口外的花坛', appearanceHint: '全身雪白，一只眼浅蓝，一只眼琥珀色。', witnessCount: 2 }, logs: [],
+      clue: { placeId: 'garage-entrance', spot: '地下车库入口外的花坛', appearanceHint: '全身雪白，一只眼浅蓝，一只眼琥珀色。', witnessCount: 2 },
+      adoptionProfile: {
+        neutered: '救助人已跟进绝育计划', friendliness: '偏慢热，熟悉后会主动蹭手',
+        healthNote: '纯白猫需注意耳部与皮肤清洁，领养前建议做基础体检。',
+        rescuerName: '小满', rescuerWechat: 'petdex-demo-xiaoman', requirements: ['科学喂养', '封窗', '接受回访'],
+      }, logs: [],
     },
   ];
 

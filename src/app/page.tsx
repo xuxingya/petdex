@@ -166,6 +166,17 @@ export default function PetDex() {
     const base: PetCard = isUnlock ? result.pet : {
       ...result.draft, id: dexNumber.slice(1), dexNumber, name: result.name, category: result.category,
       unlocked: true, myEncounterCount: 1, imageUrl: photo.thumbnail, logs: [],
+      ...(result.category === 'stray' ? {
+        adoptable: true,
+        adoptionProfile: {
+          neutered: '待社区救助人确认绝育情况',
+          friendliness: '新记录社区毛孩，建议多相遇观察熟悉性格',
+          healthNote: '领养前请与社区救助人确认体检与驱虫记录。',
+          rescuerName: currentState.userName,
+          rescuerWechat: 'petdex-demo-community',
+          requirements: ['科学喂养', '封窗 / 牵引', '不弃养'],
+        },
+      } : {}),
       mapLocation: { placeId: place.id, meaning: 'encounter', point: result.point, customLabel: locationName !== place.name ? locationName : undefined },
     };
     const pet = addLog({ ...base, unlocked: true, myEncounterCount: 1, imageUrl: photo.thumbnail, stampLabel: label }, currentState.userName, {
