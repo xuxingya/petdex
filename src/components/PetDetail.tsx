@@ -89,19 +89,19 @@ export function PetDetail({ pet, communityName, error, voice, backLabel, onBack,
       ? `我在「碰爪 · PetDex」看到了${communityName}的走失毛孩 ${pet.name}。附近的邻居帮忙留意一下`
       : `我在${communityName}和 ${pet.rarity} ${pet.name} 碰爪啦！必杀技「${skill.name}」${skill.power} 分，快来「碰爪 · PetDex」街区地图找它`;
     try {
-      await navigator.clipboard.writeText(`${message} → ${window.location.href}`);
+      await navigator.clipboard.writeText(`${message}（来体验：${window.location.origin}）`);
     } catch {
       setShareFeedback({ copied: false, text: '复制失败，请检查浏览器的剪贴板权限。' });
       return;
     }
-    setShareFeedback({ copied: true, text: '已复制分享文案 ✓' });
+    setShareFeedback({ copied: true, text: '已复制相遇文案 ✓' });
   }
 
   return (
     <main className="detail-page">
       <header className="back-bar"><button className="back-link" onClick={onBack}><ArrowLeft size={18} />{backLabel}</button>
         {pet.unlocked && <button type="button" className="detail-quick-button" onClick={shareEncounter}>
-          <Share2 size={15} />分享这次相遇
+          <Share2 size={15} />复制相遇文案
         </button>}
       </header>
       {shareFeedback && <p className={shareFeedback.copied ? 'detail-share-success' : 'inline-error'}

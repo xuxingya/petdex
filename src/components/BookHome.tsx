@@ -23,6 +23,19 @@ export function matchesBookFilter(pet: PetCard, filter: BookFilter) {
   return filter === 'all' || pet.category === filter;
 }
 
+function sharedCareHint(pets: PetCard[]) {
+  for (const pet of pets) {
+    const selfLog = pet.logs.find((log) => log.isCurrentUser && (log.type === 'water' || log.type === 'feed'));
+    const neighborLog = pet.logs.find((log) => !log.isCurrentUser && (log.type === 'water' || log.type === 'feed'));
+    if (selfLog && neighborLog) {
+      const selfVerb = selfLog.type === 'water' ? '换过水' : '添过粮';
+      const neighborVerb = neighborLog.type === 'water' ? '换过水' : '添过粮';
+      return `你给${pet.name}${selfVerb} · ${neighborLog.userName}给它${neighborVerb}`;
+    }
+  }
+  return '记录街角相遇，让擦肩变成邻里连接';
+}
+
 export function BookHome({ state, badges, newBadges, onDismissToast, view, onView, filter, onFilter, highlight, onSelect,
   onCapture, onRename, onReset, mapPetId, onMapSelect, onMapClear, onMapDetail, onSheet }: {
   state: PetDexState;
@@ -115,7 +128,13 @@ export function BookHome({ state, badges, newBadges, onDismissToast, view, onVie
             <small>{badge.earned ? badge.id === state.equippedBadgeId ? '已佩戴' : '已点亮' : badge.shortProgress}</small>
           </button>)}
         </div>
-      </section></> : <div className="compact-progress">{progressLabel}{meter}{identity}</div>}
+      </section></> : <>
+        <div className="map-brand-strip">
+          <span className="map-brand-mark"><strong>碰爪</strong><small>PetDex</small></span>
+          <span className="map-brand-note">{sharedCareHint(state.pets)}</span>
+        </div>
+        <div className="compact-progress">{progressLabel}{meter}{identity}</div>
+      </>}
 
       <nav className="segmented book-views" aria-label="图鉴视图">
         <button aria-pressed={view === 'map'} onClick={() => onView('map')}><Map size={16} />街区地图</button>

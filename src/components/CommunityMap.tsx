@@ -214,12 +214,23 @@ function SelectedZone({ pet, place, sightings }: {
         points={ordered.map(({ place: spot }) => `${spot.x},${spot.y}`).join(' ')} />}
       {ordered.map(({ id, place: spot }, index) => {
         const latest = index === ordered.length - 1;
+        const shortSpot = spot.name.length > 8 ? `${spot.name.slice(0, 7)}…` : spot.name;
+        const badgeText = `最新目击 · ${shortSpot} · 待核实`;
+        const badgeWidth = Math.min(248, Math.max(154, badgeText.length * 10.6 + 22));
+        const half = badgeWidth / 2 + 8;
+        const badgeX = Math.min(MAP_SIZE - half, Math.max(half, spot.x));
+        const nearRadar = Math.hypot(spot.x - x, spot.y - y) < 42;
+        const badgeY = nearRadar || spot.y < 64 ? Math.min(MAP_SIZE - 18, spot.y + 34) : spot.y - 34;
         return <g key={id} className={`sighting-dot${latest ? ' sighting-dot-latest' : ''}`}>
           <circle cx={spot.x} cy={spot.y} r="20" className="sighting-point" />
           <circle cx={spot.x + 13} cy={spot.y - 13} r="8.5" className="sighting-order-bg" />
           <text x={spot.x + 13} y={spot.y - 13} textAnchor="middle" dominantBaseline="central" className="sighting-order-text">
             {index + 1}
           </text>
+          {latest && <g className="latest-sighting-badge" transform={`translate(${badgeX} ${badgeY})`}>
+            <rect x={-badgeWidth / 2} y="-12" width={badgeWidth} height="24" rx="12" />
+            <text textAnchor="middle" dominantBaseline="central">{badgeText}</text>
+          </g>}
         </g>;
       })}
       <ZoneLabel x={x} y={y - 40} width={94} text="失散重逢雷达" tone="red" />

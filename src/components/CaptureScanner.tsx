@@ -1,11 +1,11 @@
 'use client';
 
 import { motion, useReducedMotion } from 'framer-motion';
-import { AlertCircle, Camera, Check, House, MapPin, PawPrint, Sparkles, Stamp } from 'lucide-react';
+import { AlertCircle, Camera, Check, Droplets, House, MapPin, PawPrint, Sparkles, Stamp } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { getPlace } from '@/data/places';
 import { compressPhoto } from '@/lib/image';
-import { bond, nextDexNumber, petMapPlace, relativeTime, rosterSummaries } from '@/lib/pets';
+import { bond, nextDexNumber, petMapPlace, relativeTime, rosterSummaries, withinTwoHours } from '@/lib/pets';
 import { confirmCandidate, routeIdentification, type ScanOutcome } from '@/lib/routing';
 import { playLostAlert, playStamp, stopAllSfx, unlockAudio } from '@/lib/sfx';
 import { speak, stopSpeech } from '@/lib/speech';
@@ -102,14 +102,13 @@ function Existing({ pet, reasons, onSave, onOverride }: {
   );
 }
 
-function RevealCard({ pet, draft, number, photo, voice, reasons, defaultLocation, onSave, onFinish, onMap, onOverride }: {
+function RevealCard({ pet, draft, number, photo, voice, reasons, defaultLocation, onSave, onFinish, onDetail, onCare, onMap, onOverride }: {
   pet?: PetCard; draft: GeneratedCard; number: string; photo: CapturePhoto; voice: VoiceOptions;
   reasons: string[]; defaultLocation?: PickedLocation | null;
   onSave: (reveal: Reveal) => SavedReveal | null;
-  onFinish: () => void; onMap: (id: string) => void; onOverride?: () => void;
+  onFinish: () => void; onDetail: (id: string) => void; onCare: (id: string) => void; onMap: (id: string) => void; onOverride?: () => void;
 }) {
   const [saved, setSaved] = useState<SavedReveal | null>(null);
-  const [speaking, setSpeaking] = useState(false);
   const [name, setName] = useState(draft.name);
   const [category, setCategory] = useState<'stray' | 'neighbor'>('stray');
   const [picked, setPicked] = useState<PickedLocation | null>(defaultLocation ?? null);
@@ -118,20 +117,15 @@ function RevealCard({ pet, draft, number, photo, voice, reasons, defaultLocation
   const title = useRef<HTMLHeadingElement>(null);
   const reducedMotion = useReducedMotion();
   const foil = draft.rarity === 'SR' || draft.rarity === 'SSR';
-  const finishing = Boolean(saved && pet && (!speaking || voice.muted));
+  const careRelay = pet?.logs.find((log) => !log.isCurrentUser && (log.type === 'feed' || log.type === 'water'));
+  const needsWaterRelay = Boolean(pet && pet.category === 'stray' && pet.lastFedAt && withinTwoHours(pet.lastFedAt));
   const spokenLine = !pet && name.trim() && name !== draft.name
     ? Array.from(draft.voiceLine.replace(draft.name, () => name.trim())).slice(0, 20).join('')
     : draft.voiceLine;
   useEffect(() => { title.current?.focus({ preventScroll: true }); }, []);
-  useEffect(() => {
-    if (!finishing) return;
-    const timer = window.setTimeout(onFinish, reducedMotion ? 180 : 820);
-    return () => window.clearTimeout(timer);
-  }, [finishing, onFinish, reducedMotion]);
 
   return (
-    <motion.div className="reveal" animate={finishing && !reducedMotion ? { opacity: [1, 1, 0], scale: [1, 1, 0.97] } : {}}
-      transition={{ duration: 0.82, times: [0, 0.69, 1] }}>
+    <motion.div className="reveal">
       <div className={`flip-perspective${foil ? ' foil-tilt' : ''}`}>
         <motion.div className="flip-card" initial={reducedMotion ? false : { rotateY: 180 }} animate={{ rotateY: 0 }}
           transition={{ duration: reducedMotion ? 0 : 0.52, ease: [0.2, 0.75, 0.25, 1] }}>
@@ -147,6 +141,10 @@ function RevealCard({ pet, draft, number, photo, voice, reasons, defaultLocation
                 transition={{ duration: reducedMotion ? 0 : 0.25 }}><Stamp size={15} />{saved.label}</motion.span>}
             </div>
             <div className="reveal-name"><h1 ref={title} tabIndex={-1}>{name}</h1><p>{draft.rarityTitle}</p></div>
+            {careRelay && <aside className="care-relay-note">
+              <strong>邻居照料接力 · {careRelay.userName} · {relativeTime(careRelay.timestamp)}</strong>
+              <p>「{careRelay.comment}」</p>
+            </aside>}
             {foil && <span className="card-foil reveal-foil" aria-hidden="true" />}
           </div>
           <div className="reveal-back" aria-hidden="true">
@@ -158,11 +156,19 @@ function RevealCard({ pet, draft, number, photo, voice, reasons, defaultLocation
         </motion.div>
       </div>
       <div className="subtitle" role="status"><p>「{spokenLine}」</p>
-        {!(saved && pet) && <VoiceControls line={spokenLine} {...voice} />}</div>
-      {saved && !pet ? <div className="reveal-body">
-        <p className="notice green-notice" role="status"><Check size={18} />已收入图鉴 · {picked?.locationName.trim() || ''}</p>
-        <button className="button primary" onClick={() => onMap(saved.id)}><MapPin size={18} />在地图查看</button>
-        <button className="button secondary" onClick={onFinish}>返回收集册</button>
+        <VoiceControls line={spokenLine} {...voice} /></div>
+      {saved ? <div className="reveal-body">
+        <p className="notice green-notice" role="status"><Check size={18} />
+          {pet ? `已点亮 ${number} ${name} 图鉴` : `已收入图鉴 · ${picked?.locationName.trim() || ''}`}
+        </p>
+        {needsWaterRelay && <button className="button primary" onClick={() => onCare(saved.id)}>
+          <Droplets size={18} />刚有邻居喂粮 · 顺手帮 TA 换水
+        </button>}
+        <div className="reveal-actions-row">
+          <button className={`button ${needsWaterRelay ? 'secondary' : 'primary'}`} onClick={() => onDetail(saved.id)}>查看图鉴详情</button>
+          <button className="button secondary" onClick={() => onMap(saved.id)}><MapPin size={17} />在地图查看</button>
+        </div>
+        <button className="text-button" onClick={onFinish}>返回收集册</button>
       </div> : <div className="reveal-body">
         {!pet && <div className="paper name-editor">
           <label className="field">毛孩昵称<input value={name} onChange={(event) => setName(event.target.value)} maxLength={16} /></label>
@@ -191,13 +197,13 @@ function RevealCard({ pet, draft, number, photo, voice, reasons, defaultLocation
             setPicked(next);
             setMissingPlace(false);
           }} />
-          {missingPlace && <p className="inline-error" id="encounter-place-error" role="alert">请在地图上点选相遇位置或填写具体地点。</p>}
+          {missingPlace && <p className="inline-error" id="encounter-place-error" role="alert">请先在上方地图落针或点选地标，再保存相遇地点。</p>}
         </div>}
         <MatchReasons reasons={reasons} />
         <PetTraits card={draft} />
-        <button className="button primary" disabled={Boolean(saved) || !name.trim()} onClick={() => {
+        <button className="button primary" disabled={!name.trim()} onClick={() => {
           const locationName = picked?.locationName.trim() ?? '';
-          if (!pet && (!picked || !locationName)) {
+          if (!pet && (!picked?.placeId || !locationName)) {
             setMissingPlace(true);
             placeInput.current?.focus();
             return;
@@ -205,7 +211,7 @@ function RevealCard({ pet, draft, number, photo, voice, reasons, defaultLocation
           const result = onSave(pet ? { pet } : {
             name: name.trim(),
             category,
-            placeId: getPlace(picked!.placeId).id,
+            placeId: getPlace(picked!.placeId!).id,
             locationName,
             point: picked!.point,
             draft: { ...draft, voiceLine: spokenLine },
@@ -213,24 +219,26 @@ function RevealCard({ pet, draft, number, photo, voice, reasons, defaultLocation
           if (result) {
             unlockAudio();
             playStamp(voice.muted);
-            setSpeaking(speak(spokenLine, voice.muted, pet ? () => setSpeaking(false) : undefined));
+            speak(spokenLine, voice.muted);
             setSaved(result);
             window.scrollTo({ top: 0, behavior: 'instant' });
           }
-        }}><Stamp size={18} />{saved ? '已收入图鉴' : pet ? '盖章点亮图鉴' : '盖章收入图鉴'}</button>
+        }}><Stamp size={18} />{pet ? '盖章点亮图鉴' : '盖章收入图鉴'}</button>
       </div>}
       {onOverride && !saved && <button className="text-button override-button" onClick={onOverride}>认错了？按新毛孩建档</button>}
     </motion.div>
   );
 }
 
-export function CaptureScanner({ capture, error, voice, onBack, onChangePhoto, onSighting, onEncounter, onReveal, onFinishReveal, onMap }: {
+export function CaptureScanner({ capture, error, voice, onBack, onChangePhoto, onSighting, onEncounter, onReveal, onFinishReveal, onDetail, onCare, onMap }: {
   capture: CaptureInput; error: string | null; voice: VoiceOptions;
   onBack: () => void; onChangePhoto: () => void;
   onSighting: (pet: PetCard, photo: CapturePhoto) => void;
   onEncounter: (pet: PetCard, comment: string, photo: CapturePhoto) => void;
   onReveal: (reveal: Reveal, photo: CapturePhoto) => SavedReveal | null;
   onFinishReveal: () => void;
+  onDetail: (id: string) => void;
+  onCare: (id: string) => void;
   onMap: (id: string) => void;
 }) {
   const [scan, setScan] = useState<ScanState>({ type: 'scanning' });
@@ -342,7 +350,8 @@ export function CaptureScanner({ capture, error, voice, onBack, onChangePhoto, o
           number={outcome.type === 'new' ? nextDexNumber(capture.pets) : outcome.pet.dexNumber}
           photo={photo} voice={voice} reasons={outcome.type === 'new' ? [] : outcome.matchReasons}
           defaultLocation={defaultLocation}
-          onSave={(reveal) => onReveal(reveal, photo)} onFinish={onFinishReveal} onMap={onMap}
+          onSave={(reveal) => onReveal(reveal, photo)} onFinish={onFinishReveal}
+          onDetail={onDetail} onCare={onCare} onMap={onMap}
           onOverride={outcome.type === 'unlock_silhouette' ? override : undefined} />;
         break;
       }

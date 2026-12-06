@@ -221,7 +221,7 @@ export function EncounterStage({ kind, image, communityName, count, voice, onBac
     const grip = gesture.current;
     if (!grip || grip.id !== event.pointerId) return;
     const rise = -track(event, grip);
-    if (!grip.warmup && (rise >= 36 || grip.maxTravel < 12)) launch();
+    if (!grip.warmup && rise > -24) launch();
     else {
       if (grip.warmup) unlockAudio();
       resetGrip();

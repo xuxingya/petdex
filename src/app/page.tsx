@@ -7,7 +7,7 @@ import { BookHome, matchesBookFilter, type BookFilter, type BookHighlight, type 
 import { CaptureScanner, type CaptureInput, type Reveal } from '@/components/CaptureScanner';
 import { PetDetail } from '@/components/PetDetail';
 import { getPlace, getPublicPlace } from '@/data/places';
-import { addLog, clueFor, encounterDate, foodLabels, lostProfileFor, milestoneBadges, nextDexNumber, walkRoleLabels, type MilestoneBadge } from '@/lib/pets';
+import { addLog, clueFor, encounterDate, foodLabels, lostProfileFor, milestoneBadges, nextDexNumber, petMapPlace, walkRoleLabels, type MilestoneBadge } from '@/lib/pets';
 import { stopAllSfx, unlockAudio } from '@/lib/sfx';
 import { stopSpeech } from '@/lib/speech';
 import { loadState, resetState, saveState } from '@/lib/storage';
@@ -152,7 +152,7 @@ export default function PetDex() {
   function encounter(pet: PetCard, comment: string, photo: CapturePhoto) {
     const updated = addLog({ ...pet, myEncounterCount: pet.myEncounterCount + 1 }, currentState.userName, {
       type: 'encounter', comment: comment || '再次相遇打卡', timestamp: photo.capturedAt,
-      location: pet.clue?.spot ?? currentState.communityName,
+      location: petMapPlace(pet)?.name ?? currentState.communityName,
     });
     if (update(updated)) showDetail(pet.id);
   }
@@ -188,7 +188,7 @@ export default function PetDex() {
 
   function handleAction(pet: PetCard, action: CareAction) {
     const timestamp = new Date().toISOString();
-    const location = pet.clue?.spot ?? currentState.communityName;
+    const location = petMapPlace(pet)?.name ?? currentState.communityName;
     const log = (next: PetCard, comment: string) => update(addLog(next, currentState.userName, {
       type: action.type, comment, timestamp, location,
     }));
@@ -242,14 +242,20 @@ export default function PetDex() {
       onResnap={() => openSheet({ type: 'capture', hintId: detail.id })}
       onSheet={openSheet} onComment={(comment) => update(addLog(detail, currentState.userName, {
         type: 'encounter', comment, commentOnly: true, timestamp: new Date().toISOString(),
-        location: detail.clue?.spot ?? currentState.communityName,
+        location: petMapPlace(detail)?.name ?? currentState.communityName,
       }))} />}
     {screen.type === 'capture' && <CaptureScanner key={screen.capture.capturedAt} capture={screen.capture}
       voice={voice} error={sheet ? null : error}
       onBack={() => screen.returnToDetailId ? showDetail(screen.returnToDetailId) : returnToBook()}
       onChangePhoto={() => openSheet({ type: 'capture', hintId: screen.capture.hintId })}
       onSighting={(pet, photo) => openSheet({ type: 'sighting', pet, photo, hintId: screen.capture.hintId })}
-      onEncounter={encounter} onReveal={reveal} onFinishReveal={returnToBook} onMap={showMap} />}
+      onEncounter={encounter} onReveal={reveal} onFinishReveal={returnToBook}
+      onDetail={showDetail} onCare={(id) => {
+        const target = currentState.pets.find((entry) => entry.id === id);
+        if (!target) return;
+        showDetail(id);
+        openSheet({ type: 'care', pet: target });
+      }} onMap={showMap} />}
     {sheet && <ActionSheet key={sheet.type} sheet={sheet} pets={currentState.pets} userName={currentState.userName} avatarId={currentState.avatarId} error={error}
       badges={badges} equippedBadgeId={equippedBadgeId}
       onToggleBadge={(id) => commit({ ...currentState, equippedBadgeId: equippedBadgeId === id ? null : id })}

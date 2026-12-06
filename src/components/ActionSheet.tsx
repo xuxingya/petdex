@@ -213,7 +213,7 @@ function Sighting({ pet, photo, defaultLocation, onSave }: {
     <form className="form-stack" onSubmit={(event) => {
       event.preventDefault();
       const locationName = picked?.locationName.trim() ?? '';
-      if (!picked || !locationName) {
+      if (!picked?.placeId || !locationName) {
         setMissingPlace(true);
         placeInput.current?.focus();
         return;
@@ -240,7 +240,7 @@ function Sighting({ pet, photo, defaultLocation, onSave }: {
         setPicked(next);
         setMissingPlace(false);
       }} />
-      {missingPlace && <p className="inline-error" id="encounter-place-error" role="alert">请在地图上点选目击位置或填写具体地点。</p>}
+      {missingPlace && <p className="inline-error" id="encounter-place-error" role="alert">请先在上方地图落针或点选地标，再保存目击地点。</p>}
       <label className="field">目击时间<input type="datetime-local" name="observedAt" defaultValue={defaultTime} required /></label>
       <fieldset><legend>毛孩现在的状态</legend><div className="chips">
         {sightingStatuses.map((item) => <label className="chip radio-chip" key={item}>

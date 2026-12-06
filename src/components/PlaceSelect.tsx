@@ -7,7 +7,7 @@ import type { MapPoint, PlaceId } from '@/types/pet';
 import { MapArtwork } from './CommunityMap';
 
 export interface PickedLocation {
-  placeId: PlaceId;
+  placeId?: PlaceId;
   locationName: string;
   point?: MapPoint;
 }
@@ -19,7 +19,7 @@ export function PlaceSelect({ label, value, invalid, onChange, focusRef }: {
   onChange: (next: PickedLocation) => void;
   focusRef?: Ref<HTMLInputElement>;
 }) {
-  const activePoint = value?.point ?? (value ? COMMUNITY_PLACES.find((item) => item.id === value.placeId) : undefined);
+  const activePoint = value?.point ?? (value?.placeId ? COMMUNITY_PLACES.find((item) => item.id === value.placeId) : undefined);
 
   function handleMapTap(event: PointerEvent<SVGSVGElement>) {
     const rect = event.currentTarget.getBoundingClientRect();
@@ -94,14 +94,12 @@ export function PlaceSelect({ label, value, invalid, onChange, focusRef }: {
           ref={focusRef}
           type="text"
           maxLength={40}
-          placeholder="点击上方地图定位，或直接输入具体位置"
+          placeholder="先点上方地图落针或地标，再按需补充位置"
           value={value?.locationName ?? ''}
           onChange={(event) => {
-            const text = event.target.value;
-            const fallbackPlace = value?.placeId ?? COMMUNITY_PLACES[0].id;
             onChange({
-              placeId: fallbackPlace,
-              locationName: text,
+              placeId: value?.placeId,
+              locationName: event.target.value,
               point: value?.point,
             });
           }}

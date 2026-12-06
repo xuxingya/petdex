@@ -399,7 +399,29 @@ fieldset { padding: 0; border: 0; min-width: 0; }
 .book-views svg { color: #93674f; }
 .book-map { display: flex; flex-direction: column; min-height: 100dvh; padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
 .book-map .community-bar { padding-block: calc(7px + env(safe-area-inset-top)) 6px; }
-.compact-progress { display: flex; align-items: center; gap: 10px; margin: 7px 16px; font-size: 12px; color: #6d503c; }
+.map-brand-strip {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 6px 16px 2px;
+}
+.map-brand-mark { display: inline-flex; align-items: baseline; gap: 5px; flex-shrink: 0; }
+.map-brand-mark strong { font-size: 18px; line-height: 1; font-weight: 900; color: #362216; letter-spacing: .02em; }
+.map-brand-mark small { font-size: 10px; font-weight: 800; letter-spacing: .08em; color: #a7663a; text-transform: uppercase; }
+.map-brand-note {
+  font-size: 11px;
+  font-weight: 700;
+  color: #6a4c37;
+  background: #f8ecd9;
+  border: 1px solid #e7d1b2;
+  border-radius: 999px;
+  padding: 2px 9px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.compact-progress { display: flex; align-items: center; gap: 10px; margin: 5px 16px 7px; font-size: 12px; color: #6d503c; }
 .compact-progress > span { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .compact-progress strong { font-size: 15px; color: #783d20; }
 .compact-progress .meter { flex: 1; min-width: 24px; height: 5px; }
@@ -667,6 +689,8 @@ fieldset { padding: 0; border: 0; min-width: 0; }
 .sighting-order-bg { fill: #b74839; stroke: #fff8ee; stroke-width: 1.4px; }
 .sighting-dot-latest .sighting-order-bg { fill: #96271d; }
 .sighting-order-text { fill: #fff9f0; font-size: 10px; font-weight: 850; font-variant-numeric: tabular-nums; }
+.latest-sighting-badge rect { fill: #a72e22; stroke: #fff8ee; stroke-width: 1.8px; }
+.latest-sighting-badge text { fill: #fffaf2; font-size: 10.5px; font-weight: 850; letter-spacing: .02em; }
 .zone-label text { font-size: 11px; font-weight: 800; }
 .zone-label rect { fill: #fff4dd; stroke: #d1a572; }
 .zone-label text { fill: #794e27; }
@@ -1320,6 +1344,18 @@ fieldset { padding: 0; border: 0; min-width: 0; }
 .reveal-picture img { object-fit: contain; }
 .reveal-name { margin: 8px 2px 2px; }
 .reveal-name > p { text-align: right; }
+.care-relay-note {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #fff4df;
+  border: 1px dashed #d8a66e;
+  display: grid;
+  gap: 2px;
+}
+.care-relay-note strong { font-size: 11px; color: #8c4d24; font-weight: 800; }
+.care-relay-note p { font-size: 12px; color: #4a3122; line-height: 1.4; }
+.reveal-actions-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .reveal-back {
   transform: rotateY(180deg);
   position: relative;
