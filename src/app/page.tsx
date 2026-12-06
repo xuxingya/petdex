@@ -234,7 +234,7 @@ export default function PetDex() {
       if (selected && !matchesBookFilter(selected, next)) setMapPetId(null);
     }} highlight={highlight}
       onSelect={(pet) => pet.unlocked ? showDetail(pet.id) : openSheet({ type: 'clue', pet })}
-      onCapture={() => openSheet({ type: 'capture' })} onRename={() => openSheet({ type: 'rename' })}
+      onCapture={() => openSheet({ type: 'capture', hintId: view === 'map' ? mapPetId ?? undefined : undefined })} onRename={() => openSheet({ type: 'rename' })}
       onReset={() => openSheet({ type: 'reset' })} />}
     {detail && <PetDetail key={detail.id} pet={detail} communityName={currentState.communityName}
       voice={voice} error={sheet ? null : error} onBack={returnToBook}
@@ -248,9 +248,9 @@ export default function PetDex() {
       voice={voice} error={sheet ? null : error}
       onBack={() => screen.returnToDetailId ? showDetail(screen.returnToDetailId) : returnToBook()}
       onChangePhoto={() => openSheet({ type: 'capture', hintId: screen.capture.hintId })}
-      onSighting={(pet, photo) => openSheet({ type: 'sighting', pet, photo })}
+      onSighting={(pet, photo) => openSheet({ type: 'sighting', pet, photo, hintId: screen.capture.hintId })}
       onEncounter={encounter} onReveal={reveal} onFinishReveal={returnToBook} onMap={showMap} />}
-    {sheet && <ActionSheet key={sheet.type} sheet={sheet} userName={currentState.userName} avatarId={currentState.avatarId} error={error}
+    {sheet && <ActionSheet key={sheet.type} sheet={sheet} pets={currentState.pets} userName={currentState.userName} avatarId={currentState.avatarId} error={error}
       badges={badges} equippedBadgeId={equippedBadgeId}
       onToggleBadge={(id) => commit({ ...currentState, equippedBadgeId: equippedBadgeId === id ? null : id })}
       onClose={closeSheet} onPick={pick} onClueCapture={(hintId) => openSheet({ type: 'capture', hintId })}

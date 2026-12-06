@@ -4,7 +4,7 @@ import { AlertTriangle, Camera, Check, Clipboard, Droplets, HeartHandshake, Imag
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { DEMO_PHOTOS } from '@/data/mockPets';
 import { getPlace, getPublicPlace } from '@/data/places';
-import { clueFor, foodLabels, lostProfileFor, milestoneSeason, relativeTime, walkRoleLabels, withinTwoHours, type MilestoneBadge } from '@/lib/pets';
+import { clueFor, foodLabels, lostProfileFor, milestoneSeason, petMapPlace, relativeTime, walkRoleLabels, withinTwoHours, type MilestoneBadge } from '@/lib/pets';
 import type { CapturePhoto, MapPoint, MilestoneBadgeId, PetCard, PlaceId, UserAvatarId } from '@/types/pet';
 import { EnamelBadge } from './EnamelBadge';
 import { PetSilhouette, Photo } from './PetVisuals';
@@ -14,7 +14,7 @@ import { DEFAULT_AVATAR_ID, USER_AVATARS, UserAvatar } from './UserAvatar';
 export type Sheet =
   | { type: 'capture'; hintId?: string }
   | { type: 'clue' | 'care' | 'adoption' | 'adoption_locked' | 'sitting'; pet: PetCard }
-  | { type: 'sighting'; pet: PetCard; photo?: CapturePhoto }
+  | { type: 'sighting'; pet: PetCard; photo?: CapturePhoto; hintId?: string }
   | { type: 'rename' | 'reset' | 'badges' };
 
 export type CareAction =
@@ -197,8 +197,10 @@ export function CalmTips({ tips }: { tips: [string, string, string] }) {
   return <div className="calm-tips"><h3>现场防惊吓安抚贴士</h3><ol>{tips.map((tip) => <li key={tip}>{tip}</li>)}</ol></div>;
 }
 
-function Sighting({ pet, photo, onSave }: { pet: PetCard; photo?: CapturePhoto; onSave: (action: CareAction) => void }) {
-  const [picked, setPicked] = useState<PickedLocation | null>(null);
+function Sighting({ pet, photo, defaultLocation, onSave }: {
+  pet: PetCard; photo?: CapturePhoto; defaultLocation?: PickedLocation | null; onSave: (action: CareAction) => void;
+}) {
+  const [picked, setPicked] = useState<PickedLocation | null>(defaultLocation ?? null);
   const [missingPlace, setMissingPlace] = useState(false);
   const [status, setStatus] = useState(sightingStatuses[0]);
   const [defaultTime] = useState(() => {
@@ -234,7 +236,7 @@ function Sighting({ pet, photo, onSave }: { pet: PetCard; photo?: CapturePhoto; 
         <p>登记最后出现 · {getPlace(profile.lastSeenPlaceId).name}</p></div></div>
       {photo && <figure className="sighting-photo"><Photo src={photo.thumbnail} alt="本次目击照片" />
         <figcaption>本次照片 · {new Date(photo.capturedAt).toLocaleString('zh-CN')}</figcaption></figure>}
-      <PlaceSelect label="目击地点（点地图落针或自由编辑）" value={picked} focusRef={placeInput} invalid={missingPlace} onChange={(next) => {
+      <PlaceSelect label={defaultLocation ? '目击地点（已默认定位，可点地图微调）' : '目击地点（点地图落针或自由编辑）'} value={picked} focusRef={placeInput} invalid={missingPlace} onChange={(next) => {
         setPicked(next);
         setMissingPlace(false);
       }} />
@@ -434,9 +436,9 @@ function ProfileEditor({ userName, avatarId, equippedBadge, starterBadge, onSave
   );
 }
 
-export function ActionSheet({ sheet, userName, avatarId = DEFAULT_AVATAR_ID, error, onClose, onPick, onClueCapture, onAction, onMap, onRename, onReset,
+export function ActionSheet({ sheet, pets = [], userName, avatarId = DEFAULT_AVATAR_ID, error, onClose, onPick, onClueCapture, onAction, onMap, onRename, onReset,
   badges, equippedBadgeId, onToggleBadge }: {
-  sheet: Sheet; userName: string; avatarId?: UserAvatarId; error: string | null;
+  sheet: Sheet; pets?: PetCard[]; userName: string; avatarId?: UserAvatarId; error: string | null;
   badges: MilestoneBadge[];
   equippedBadgeId: string | null;
   onToggleBadge: (id: MilestoneBadgeId) => void;
@@ -475,7 +477,15 @@ export function ActionSheet({ sheet, userName, avatarId = DEFAULT_AVATAR_ID, err
       case 'care': content = <Care pet={sheet.pet} onSave={save} />; break;
       case 'adoption': content = <Adoption pet={sheet.pet} onSave={save} />; break;
       case 'sitting': content = <Neighbor pet={sheet.pet} onSave={save} />; break;
-      case 'sighting': content = <Sighting pet={sheet.pet} photo={sheet.photo} onSave={save} />; break;
+      case 'sighting': {
+        const hintPet = sheet.hintId ? pets.find((entry) => entry.id === sheet.hintId) : undefined;
+        const hintPlace = hintPet ? petMapPlace(hintPet) : null;
+        const defaultLocation: PickedLocation | null = hintPlace
+          ? { placeId: hintPlace.id, locationName: hintPlace.name, point: { x: hintPlace.x, y: hintPlace.y } }
+          : null;
+        content = <Sighting pet={sheet.pet} photo={sheet.photo} defaultLocation={defaultLocation} onSave={save} />;
+        break;
+      }
       case 'adoption_locked':
         content = <p className="notice warm-notice">再与{sheet.pet.name}相遇 {2 - sheet.pet.myEncounterCount} 次，即可查看救助人的领养卡。</p>; break;
       case 'rename':
