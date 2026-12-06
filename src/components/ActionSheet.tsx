@@ -192,17 +192,25 @@ export function CalmTips({ tips }: { tips: [string, string, string] }) {
 }
 
 function Sighting({ pet, photo, onSave }: { pet: PetCard; photo?: CapturePhoto; onSave: (action: CareAction) => void }) {
+  const [placeId, setPlaceId] = useState('');
+  const [missingPlace, setMissingPlace] = useState(false);
   const [status, setStatus] = useState(sightingStatuses[0]);
   const [defaultTime] = useState(() => {
     const now = new Date();
     return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
   });
+  const firstPlaceButton = useRef<HTMLButtonElement>(null);
   const profile = lostProfileFor(pet);
   return (
     <form className="form-stack" onSubmit={(event) => {
       event.preventDefault();
+      if (!placeId) {
+        setMissingPlace(true);
+        firstPlaceButton.current?.focus();
+        return;
+      }
       const form = new FormData(event.currentTarget);
-      const place = getPlace(String(form.get('placeId')));
+      const place = getPlace(placeId);
       const observedAt = new Date(String(form.get('observedAt'))).toISOString();
       onSave({ type: 'sighting', placeId: place.id, observedAt, status, note: String(form.get('note')).trim(), photo });
     }}>
@@ -210,7 +218,11 @@ function Sighting({ pet, photo, onSave }: { pet: PetCard; photo?: CapturePhoto; 
         <p>登记最后出现 · {getPlace(profile.lastSeenPlaceId).name}</p></div></div>
       {photo && <figure className="sighting-photo"><Photo src={photo.thumbnail} alt="本次目击照片" />
         <figcaption>本次照片 · {new Date(photo.capturedAt).toLocaleString('zh-CN')}</figcaption></figure>}
-      <PlaceSelect label="目击地点" />
+      <PlaceSelect label="目击地点" value={placeId} firstButtonRef={firstPlaceButton} invalid={missingPlace} onChange={(value) => {
+        setPlaceId(value);
+        setMissingPlace(false);
+      }} />
+      {missingPlace && <p className="inline-error" id="encounter-place-error" role="alert">请选择目击到的街区地标。</p>}
       <label className="field">目击时间<input type="datetime-local" name="observedAt" defaultValue={defaultTime} required /></label>
       <fieldset><legend>毛孩现在的状态</legend><div className="chips">
         {sightingStatuses.map((item) => <label className="chip radio-chip" key={item}>
@@ -257,6 +269,7 @@ function Walk({ pet, onSave }: { pet: PetCard; onSave: (action: CareAction) => v
 
 function Sitting({ pet, onSave }: { pet: PetCard; onSave: (action: CareAction) => void }) {
   const [mode, setMode] = useState(pet.sittingIntent?.mode ?? 'request');
+  const [period, setPeriod] = useState<'上午' | '晚上'>('上午');
   const [selected, setSelected] = useState<string[]>([]);
   const isDog = pet.species === 'dog';
   const care = isDog ? '代遛 / 代喂' : '代喂';
@@ -264,7 +277,7 @@ function Sitting({ pet, onSave }: { pet: PetCard; onSave: (action: CareAction) =
     <form className="form-stack" onSubmit={(event) => {
       event.preventDefault();
       const form = new FormData(event.currentTarget);
-      const schedule = mode === 'request' ? `${form.get('date')} ${form.get('period')}` : selected.join('、');
+      const schedule = mode === 'request' ? `${form.get('date')} ${period}` : selected.join('、');
       const note = mode === 'request' ? String(form.get('note')).trim() : '';
       onSave({ type: 'sitting', mode, schedule, note });
     }}>
@@ -276,7 +289,10 @@ function Sitting({ pet, onSave }: { pet: PetCard; onSave: (action: CareAction) =
       {mode === 'request' ? <>
         <div className="date-row">
           <label className="field">日期<input name="date" type="date" required /></label>
-          <label className="field">时段<select name="period"><option>上午</option><option>晚上</option></select></label>
+          <div className="field"><span>时段</span><div className="segmented" role="group" aria-label="时段">
+            <button type="button" aria-pressed={period === '上午'} onClick={() => setPeriod('上午')}>上午</button>
+            <button type="button" aria-pressed={period === '晚上'} onClick={() => setPeriod('晚上')}>晚上</button>
+          </div></div>
         </div>
         <label className="field">一句话嘱托（可选）<input name="note" maxLength={120}
           placeholder={isDog ? '例如牵引绳放在门口架子上' : `例如${foodLabels[pet.species]}放在门口架子上`} /></label>

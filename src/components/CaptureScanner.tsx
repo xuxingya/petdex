@@ -113,7 +113,7 @@ function RevealCard({ pet, draft, number, photo, voice, reasons, onSave, onFinis
   const [category, setCategory] = useState<'stray' | 'neighbor'>('stray');
   const [placeId, setPlaceId] = useState('');
   const [missingPlace, setMissingPlace] = useState(false);
-  const placeSelect = useRef<HTMLSelectElement>(null);
+  const placeSelect = useRef<HTMLButtonElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const reducedMotion = useReducedMotion();
   const foil = draft.rarity === 'SR' || draft.rarity === 'SSR';
@@ -169,7 +169,7 @@ function RevealCard({ pet, draft, number, photo, voice, reasons, onSave, onFinis
             <button aria-pressed={category === 'stray'} onClick={() => setCategory('stray')}>社区毛孩</button>
             <button aria-pressed={category === 'neighbor'} onClick={() => setCategory('neighbor')}>邻居宠</button>
           </div>
-          <PlaceSelect label="在哪里相遇？" selectRef={placeSelect} invalid={missingPlace} onChange={(value) => {
+          <PlaceSelect label="在哪里相遇？" value={placeId} firstButtonRef={placeSelect} invalid={missingPlace} onChange={(value) => {
             setPlaceId(value);
             setMissingPlace(false);
           }} />

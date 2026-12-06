@@ -1411,6 +1411,8 @@ input::placeholder { color: #8b775f; opacity: 1; font-size: 13px; }
 .radio-chip { cursor: pointer; }
 .radio-chip input { width: 12px; height: 12px; accent-color: #af632b; }
 .form-stack legend { font-size: 13px; font-weight: 740; margin-bottom: 5px; }
+.place-picker legend { font-size: 13px; font-weight: 740; margin-bottom: 6px; }
+.place-picker-invalid .chips { padding: 6px; border-radius: 10px; border: 1px solid #d97366; background: #fff5f2; }
 .sighting-photo .photo { width: min(100%, 185px); height: 102px; border-radius: 8px; }
 .calm-tips { padding: 9px; margin-top: 6px; border-radius: 9px; background: #fff2e2; color: #6b4d37; }
 .calm-tips ol { list-style: decimal; padding-left: 20px; margin: 5px 0 0; font-size: 13px; line-height: 1.5; }
